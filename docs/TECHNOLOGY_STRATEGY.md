@@ -38,3 +38,6 @@ References:
 - https://pyo3.rs/
 - https://docs.rs/imageproc/
 - https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html
+
+## Creator accessibility
+Developer tooling (Python, Rust, Git, Docker, build toolchains and the development server) must not be mandatory for supported end-user workflows. Evaluate portable installers, local browser UI and lightweight desktop packaging against disk, memory, compatibility and accessibility targets. Provide optional dependency acquisition with progress, resumable downloads and clear license terms. Verify on an ordinary laptop and with a first-time creator, not only on a development server.

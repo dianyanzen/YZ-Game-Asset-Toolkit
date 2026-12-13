@@ -2,7 +2,7 @@
 
 **Make your dream game. Limited resources. Unlimited imagination.**
 
-A project to make game creation accessible to people with limited budgets, modest hardware, little or no dedicated GPU capacity, and big creative ambitions. Our goal is a free, open-source, offline-first toolkit that automates repetitive work while leaving creative decisions with the maker.
+A project for anyone who dreams of making games or animations, including people who have never written code and have only an ordinary laptop and an internet connection for setup. No private server, expensive hardware, or programming experience should be required for the supported creator workflows. Our goal is a free, open-source, offline-first toolkit that automates repetitive work while leaving creative decisions with the maker.
 
 **Status: bootstrap / pre-alpha.** This public repository is preparing for open-source publication. No functional release, active license or hardware compatibility claim is made yet.
 
@@ -11,6 +11,7 @@ A project to make game creation accessible to people with limited budgets, modes
 - Offline-first after acquiring tools and dependencies; provide offline installation bundles where redistribution permits.
 - CPU-first: a dedicated GPU must not be required for the core workflow. Optional acceleration is welcome.
 - Resource-aware: detect available hardware, bound memory and CPU use, cache work and resume interrupted jobs.
+- No-code creator experience: guided setup, visual editing, recipes and contextual learning; no terminal, Git, programming language or engine expertise required for supported workflows.
 - Automation with human control: inspect, edit, approve and reproduce outputs.
 - Open formats, portable projects and no vendor lock-in.
 - Optional local AI; deterministic non-AI paths remain available.
@@ -25,6 +26,7 @@ The long-term vision includes asset creation, animation, audio, world-building a
 
 ## Documentation
 - [Vision and principles](docs/VISION.md)
+- [No-code creator experience](docs/CREATOR_EXPERIENCE.md)
 - [Technology and resource strategy](docs/TECHNOLOGY_STRATEGY.md)
 - [Roadmap](ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
