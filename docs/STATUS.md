@@ -1,9 +1,10 @@
 # Status
 
 - Foundation and vision: documented.
-- M0: preliminary public source-path inventory completed; ownership, dependencies, coupling and Server 7 inventory pending.
-- M1: original local Python pilot in review; 10 local tests passed. Synthetic sprite generation, manifest validation and atlas CLI demonstrated. See M1_PILOT.md.
+- M0: preliminary public source-path inventory; rights, dependencies, coupling and Server 7 inventory pending.
+- M1: original Python sprite pilot; 10/10 regression tests passed.
+- No-code Sprite Lab: experimental single HTML file; local browser smoke passed with offline mode. See studio/README.md for actual evidence and limitations.
 - License: not activated; owner rights approval pending.
-- Clean-clone, OS-level offline, constrained-hardware and beginner usability: NOT RUN.
+- Direct consumer file-open, clean-clone, OS-level offline, constrained-hardware, cross-browser and beginner usability: NOT RUN.
 - M2+: not started.
-- Next: complete rights inventory, strengthen validation, verify install and offline runs, add CPU Blender/procedural workflows, then build minimal visual wizard.
+- Next: test on ordinary laptop, align CLI/browser contracts, add editable project persistence and engine export example, complete rights review and license approval. Do not claim a release or external adoption yet.
