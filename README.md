@@ -4,7 +4,7 @@
 
 A project for anyone who dreams of making games or animations, including people who have never written code and have only an ordinary laptop and an internet connection for setup. No private server, expensive hardware, or programming experience should be required for the supported creator workflows. Our goal is a free, open-source, offline-first toolkit that automates repetitive work while leaving creative decisions with the maker.
 
-**Status: bootstrap / pre-alpha.** This public repository is preparing for open-source publication. No functional release, active license or hardware compatibility claim is made yet.
+**Status: bootstrap / pre-alpha.** This public repository is preparing for open-source publication. An experimental Python sprite pilot is available in this development branch. No stable release, active license or hardware compatibility claim is made yet.
 
 ## Our promise (design goals)
 - Free core workflows: no subscription, paid API, account or cloud service required.
@@ -37,4 +37,4 @@ The long-term vision includes asset creation, animation, audio, world-building a
 - [Publication gate](docs/PUBLICATION_GATE.md)
 
 ## Installation and licensing
-No functional installation is available yet. The intended MIT license applies only after owner approval and rights review; no new license is currently granted. Respect third-party licenses. Free software does not eliminate hardware, electricity or optional distribution costs.
+See [experimental sprite pilot](docs/M1_PILOT.md) for developer commands and test limitations. No guided end-user installer is available yet. The intended MIT license applies only after owner approval and rights review; no new license is currently granted. Respect third-party licenses. Free software does not eliminate hardware, electricity or optional distribution costs.
