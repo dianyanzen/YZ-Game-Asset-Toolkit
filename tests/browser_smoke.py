@@ -46,7 +46,44 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     page.locator('#generate').click()
     expect(page.locator('#status')).to_contain_text('integer from 8 to 512')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    # Timeline edits and persistence round trip across a new offline page.
+    page.locator('#next').click()
+    page.locator('#left').click()
+    expect(page.locator('#frameLabel')).to_have_text('1 / 2')
+    assert page.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(0,0,1,1).data)') == [0,0,255,255]
+    page.locator('#duplicate').click()
+    expect(page.locator('#frameLabel')).to_have_text('2 / 3')
+    page.locator('#remove').click()
+    expect(page.locator('#frameLabel')).to_have_text('2 / 2')
+    page.locator('#fps').fill('12')
+    with page.expect_download() as d:
+        page.locator('#save').click()
+    d.value.save_as(tmp / 'animation.yz.json')
+    saved = json.loads((tmp / 'animation.yz.json').read_text())
+    assert saved['fps'] == 12 and saved['position'] == 1 and len(saved['images']) == 2
+    page.reload()
+    page.set_content((root / 'studio/index.html').read_text(encoding='utf-8'))
+    expect(page.locator('#save')).to_be_disabled()
+    page.locator('#projectFile').set_input_files(tmp / 'animation.yz.json')
+    page.locator('#restore').click()
+    expect(page.locator('#status')).to_contain_text('Project reopened: 2')
+    expect(page.locator('#fps')).to_have_value('12')
+    expect(page.locator('#frameLabel')).to_have_text('2 / 2')
+    assert page.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(0,0,1,1).data)') == [255,0,0,255]
+    page.locator('#prev').click()
+    assert page.locator('#preview').evaluate('(c)=>Array.from(c.getContext("2d").getImageData(0,0,1,1).data)') == [0,0,255,255]
+    saved['images'][0] = 'https://example.invalid/frame.png'
+    (tmp / 'bad.json').write_text(json.dumps(saved))
+    page.locator('#projectFile').set_input_files(tmp / 'bad.json')
+    page.locator('#restore').click()
+    expect(page.locator('#status')).to_contain_text('Invalid project frame')
+    expect(page.locator('#frameLabel')).to_have_text('1 / 2')
+    with page.expect_download() as d:
+        page.locator('#png').click()
+    d.value.save_as(tmp / 'reopened.png')
+    with Image.open(tmp / 'reopened.png') as im:
+        assert im.size == (64, 32) and im.getpixel((0, 0)) == (0, 0, 255, 255) and im.getpixel((32, 0)) == (255, 0, 0, 255)
     assert not errors, errors
     assert not remote, remote
-    print('PASS: offline browser, generation, preview controls, PNG + JSON export, ordered import, transparent rejection, size limit, mobile width, no remote requests or page errors')
+    print('PASS: offline browser, generation, preview controls, PNG + JSON export, ordered import, transparent rejection, size limit, mobile width, no remote requests or page errors; timeline and project round trip passed')
     browser.close()
