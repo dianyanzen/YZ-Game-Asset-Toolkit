@@ -12,6 +12,9 @@ A person with a modest laptop, internet access for initial setup, no programming
 6. Export validated PNG frames, atlas and manifest; preview in a small local scene.
 7. Save the project locally and reopen without internet or losing work.
 
+## Resource and provider choice
+Begin with an offline CPU workflow. Offer a separate advanced settings view for GPU acceleration, local models, user-supplied API keys, remote compute and hybrid workflows. Let users choose providers per task, quality targets, maximum spending and privacy. Show estimated costs where supported and explain uncertainty before sending data or starting a paid job. Preserve editable project formats when switching providers. Never silently activate a paid or network-dependent fallback.
+
 ## Progressive expansion
 - Visual animation timeline, presets, character customization, sprite and standalone animation export.
 - Scene/map editor, drag-and-drop objects, collisions, camera and simple interactions.

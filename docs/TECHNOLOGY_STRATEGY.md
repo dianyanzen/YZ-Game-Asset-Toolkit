@@ -41,3 +41,6 @@ References:
 
 ## Creator accessibility
 Developer tooling (Python, Rust, Git, Docker, build toolchains and the development server) must not be mandatory for supported end-user workflows. Evaluate portable installers, local browser UI and lightweight desktop packaging against disk, memory, compatibility and accessibility targets. Provide optional dependency acquisition with progress, resumable downloads and clear license terms. Verify on an ordinary laptop and with a first-time creator, not only on a development server.
+
+## Scaling beyond the baseline
+Preserve CPU-only workflows while evaluating GPU backends (CUDA/OptiX, HIP, Metal, oneAPI or other applicable runtimes), compatible local AI runtimes, and optional remote execution. Actual support is backend-, model-, OS- and hardware-dependent. Discover capabilities at runtime rather than assuming compatibility. Users may select performance, quality, budget and privacy profiles independently. Use a common provider interface and a local validation stage; see PROVIDER_STRATEGY.md. Benchmark acceleration against output quality, time, peak RAM/VRAM and cost. Do not require GPU drivers, large model downloads or cloud SDKs for the baseline install.

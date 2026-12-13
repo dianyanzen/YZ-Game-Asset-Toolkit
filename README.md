@@ -9,12 +9,13 @@ A project for anyone who dreams of making games or animations, including people 
 ## Our promise (design goals)
 - Free core workflows: no subscription, paid API, account or cloud service required.
 - Offline-first after acquiring tools and dependencies; provide offline installation bundles where redistribution permits.
-- CPU-first: a dedicated GPU must not be required for the core workflow. Optional acceleration is welcome.
+- CPU-first, not CPU-only: a dedicated GPU must not be required for the core workflow; local GPU, multi-GPU and remote workers are optional acceleration paths.
 - Resource-aware: detect available hardware, bound memory and CPU use, cache work and resume interrupted jobs.
 - No-code creator experience: guided setup, visual editing, recipes and contextual learning; no terminal, Git, programming language or engine expertise required for supported workflows.
 - Automation with human control: inspect, edit, approve and reproduce outputs.
 - Open formats, portable projects and no vendor lock-in.
-- Optional local AI; deterministic non-AI paths remain available.
+- Provider freedom: optional local AI, user-supplied cloud AI APIs, custom providers and hybrid workflows. Deterministic non-AI paths remain available. External costs and data transfers are explicit and opt-in.
+- One shared platform: no artificial toolkit feature paywalls based on hardware or budget; optional third-party services retain their own terms and fees.
 - Continually evaluate useful emerging technologies without sacrificing stability or accessibility.
 
 ## First practical goal
@@ -28,6 +29,7 @@ The long-term vision includes asset creation, animation, audio, world-building a
 - [Vision and principles](docs/VISION.md)
 - [No-code creator experience](docs/CREATOR_EXPERIENCE.md)
 - [Technology and resource strategy](docs/TECHNOLOGY_STRATEGY.md)
+- [Compute modes and provider freedom](docs/PROVIDER_STRATEGY.md)
 - [Roadmap](ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Extraction plan](docs/EXTRACTION_PLAN.md)
