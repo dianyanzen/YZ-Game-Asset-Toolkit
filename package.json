@@ -1,0 +1,15 @@
+{
+  "name": "yz-game-asset-toolkit",
+  "version": "0.0.4-dev",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "bin": { "yz-toolkit": "./bin/yz-toolkit.mjs" },
+  "files": ["bin", "studio/index.html", "providers", "docs/PROJECT_INTEGRATION.md"],
+  "exports": {
+    "./providers/catalog": "./providers/catalog.mjs",
+    "./providers/policy": "./providers/policy.mjs"
+  },
+  "scripts": { "test:integration": "node --test tests/project_integration.test.mjs" }
+}
