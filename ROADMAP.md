@@ -1,16 +1,18 @@
 # Roadmap
 
-All milestones are planned, not implemented.
+All implementation milestones are planned. Deliver small end-to-end slices before broadening the scope.
 
 | Milestone | Deliverable | Gate |
 | --- | --- | --- |
-| M0 | Inventory and publication review | Source paths, SHA, ownership, dependencies and reusable scope recorded |
-| M1 | Core CLI and frame/manifest validator | Synthetic fixtures, positive/negative tests, clean install |
-| M2 | Blender headless render and atlas | Repeatable sample, deterministic layout, CPU benchmark |
-| M3 | GLB and animation quality | Explicit measurable checks, failure reports, tests |
-| M4 | Phaser adapter and visual QA | Standalone browser example, screenshot and interaction checks |
-| M5 | First tagged release | Approved license, notices, reproducible install, documented limitations |
-| M6 | YZ-Farm-Life integration | Version-pinned consumer, comparative QA, separate reviewed PR |
-| M7 | Community maintenance | Real external feedback, issues, contributions and adoption evidence |
+| M0 | Reuse inventory and rights review | Source SHA, paths, dependencies, ownership, resource inventory |
+| M1 | Python CLI, manifest, frame validator | Synthetic fixtures, clean install, offline execution |
+| M2 | CPU Blender renderer, atlas and procedural 2D fallback | Repeatable results, bounded jobs, CPU/memory evidence |
+| M3 | Rust acceleration pilot, GLB and motion checks | Correctness parity, benchmark and fallback |
+| M4 | Local browser preview / Phaser adapter | Standalone sample with visual and interaction tests |
+| M5 | First usable release | Approved MIT scope, notices, offline docs, low-resource profile evidence |
+| M6 | YZ Farm Life reference integration | Version-pinned dependency, comparative QA, separate PR |
+| M7 | Accessible creator workflow | Local UI, recipes, queues, checkpoint/resume, portable setup |
+| M8 | Broader creation automation | Procedural maps, audio, Godot adapter, local build assistance, optional AI |
+| M9 | Community maintenance | Real feedback, contributions, stable upgrades and verified adoption |
 
-Prioritize M0–M2 over breadth. No release date or acceptance by external programs is guaranteed.
+Prioritize M0–M2. Preserve compatibility, keep core free and offline-capable, and measure on constrained hardware before claiming support. No release date or external-program acceptance is guaranteed.
