@@ -1,0 +1,54 @@
+{
+  "name": "yz-game-asset-toolkit",
+  "version": "0.0.8-dev",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "yz-toolkit": "./bin/yz-toolkit.mjs"
+  },
+  "files": [
+    "bin",
+    "studio/index.html",
+    "providers",
+    "docs/PROJECT_INTEGRATION.md",
+    "installer/index.html",
+    "adapters",
+    "skills",
+    "setup",
+    "packaging",
+    "workflows",
+    "studio/pixel.mjs",
+    "studio/workspaces.mjs"
+  ],
+  "exports": {
+    "./providers/catalog": "./providers/catalog.mjs",
+    "./providers/policy": "./providers/policy.mjs",
+    "./adapters/sprite": "./adapters/sprite.mjs",
+    "./setup/profile": "./setup/profile.mjs",
+    "./providers/text": "./providers/text.mjs",
+    "./setup/compute": "./setup/compute.mjs",
+    "./workflows/project": "./workflows/project.mjs",
+    "./studio/pixel": "./studio/pixel.mjs"
+  },
+  "scripts": {
+    "test:integration": "node --test tests/project_integration.test.mjs",
+    "build:installer": "node installer/build.mjs",
+    "test:installer": "node tests/visual_installer.test.mjs",
+    "test:adapters": "node tests/engine_adapters.test.mjs",
+    "test:setup": "node tests/setup.test.mjs",
+    "test:text": "node tests/text_adapters.test.mjs",
+    "test:lifecycle": "node --test tests/lifecycle.test.mjs",
+    "test:compute": "node tests/compute.test.mjs",
+    "test": "node tests/provider_policy.test.mjs && node tests/provider_view.test.mjs && npm run test:integration && npm run test:installer && npm run test:adapters && npm run test:setup && npm run test:text && npm run test:lifecycle && npm run test:compute && npm run test:workflow && npm run test:world && npm run test:game && npm run test:pixel && npm run test:workspaces && npm run test:english",
+    "test:workflow": "node tests/workflow.test.mjs",
+    "test:world": "node tests/world.test.mjs",
+    "test:game": "node tests/game_export.test.mjs",
+    "test:pixel": "node tests/pixel.test.mjs",
+    "test:workspaces": "node tests/workspace.test.mjs",
+    "test:english": "node tests/english_copy.test.mjs"
+  }
+}

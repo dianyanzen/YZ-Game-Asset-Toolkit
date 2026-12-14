@@ -1,0 +1,5 @@
+# Project lifecycle pilot
+
+Developer CLI: yz-toolkit update <folder> or archive <folder> displays a dry-run. Add --apply only after reviewing. Update stages the bundled Studio and moves the entire old installation into a uniquely named backup directory. Archive is non-destructive uninstall: it removes the active Studio by moving it to a backup, not deleting files. Existing user work remains in the backup; it is not automatically migrated into the new installation. To restore, close Studio and manually move the archived previous directory back to YZ-Creator-Studio only when that name is vacant. Do not run concurrently with other writers. Interruption can leave a backup/staging folder; no automatic recursive deletion or recovery. Only recognized local installation markers are accepted; symlink installation roots rejected.
+
+Local Node 22.16.0/Linux filesystem test passed on a disposable project (dry-run, update, archive, preserved user file and game file, missing and symlink rejection). New CLI wiring, actual Studio payload, Windows and visual maintenance UI NOT RUN. Not a transactional updater or signed update channel.

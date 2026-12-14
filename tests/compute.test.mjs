@@ -1,0 +1,10 @@
+import {selectCompute} from '../setup/compute.mjs';
+import assert from 'node:assert/strict';
+assert.equal(selectCompute([], 'CPU').backend,'CPU');
+assert.equal(selectCompute([{backend:'CUDA',verified:true,id:'gpu0'}],'CUDA').backend,'CPU');
+assert.equal(selectCompute([{backend:'CUDA',verified:true,id:'gpu0'}],'CUDA',true).deviceIds[0],'gpu0');
+assert.equal(selectCompute([{backend:'HIP',verified:true,id:'gpu0'}],'CUDA',true).fallback,true);
+assert.equal(selectCompute([{backend:'CUDA',verified:false,id:'gpu0'}],'CUDA',true).fallback,true);
+assert.equal(selectCompute(Array.from({length:9},(_,i)=>({backend:'CUDA',verified:true,id:String(i)})),'CUDA',true).deviceIds.length,4);
+assert.equal(selectCompute([{backend:'METAL',verified:true,id:'x'},{backend:'METAL',verified:true,id:'x'}],'METAL',true).deviceIds.length,1);
+console.log('7/7 PASS');

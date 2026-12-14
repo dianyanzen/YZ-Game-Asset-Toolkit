@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>YZ Creator Studio - Sprite Lab</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#e8edf2;background:#101820;color-scheme:dark}*{box-sizing:border-box}body{max-width:1000px;margin:auto;padding:24px}h1{margin:0;font-size:clamp(1.6rem,4vw,2.4rem)}p{color:#b7c6ce;line-height:1.5}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:#1a2831;border:1px solid #40515b;border-radius:14px;padding:18px}label{display:block;margin:12px 0}input,select,button{font:inherit;max-width:100%}input[type=number],select{width:100%;padding:8px;background:#101820;border:1px solid #617480;border-radius:6px}button{background:#8de0b1;color:#10251d;border:0;border-radius:6px;padding:10px 14px;margin:4px 4px 4px 0;font-weight:650;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffc775}canvas{display:block;width:min(100%,256px);height:auto;image-rendering:pixelated;aspect-ratio:1;object-fit:contain;background:repeating-conic-gradient(#354650 0 25%,#25343c 0 50%) 0/20px 20px;border:1px solid #617480;border-radius:6px}#status{min-height:3em;white-space:pre-wrap}small{color:#b7c6ce}@media(max-width:660px){main{grid-template-columns:1fr}body{padding:14px}}
+[hidden]{display:none!important}</style>
+<header><h1>YZ Creator Studio</h1><p>Sprite Lab · Offline prototype · No account, server, or paid API</p></header>
+<main>
+<section><h2>Create or import frames</h2><label>Shape <select id="shape"><option value="orb">Orb</option><option value="square">Square</option><option value="diamond">Diamond</option></select></label><label>Color <input id="color" type="color" value="#20aa78"></label><label>Size (pixels) <input id="size" type="number" min="8" max="512" value="64"></label><label>Frame count <input id="count" type="number" min="1" max="64" value="8"></label><button id="generate">Create animation</button><p>Or import 1–64 PNG frames of identical dimensions. Files are ordered by name (use 001.png, 002.png, etc.).</p><label>PNG frames <input id="files" type="file" accept="image/png,.png" multiple></label><button id="import">Import PNG frames</button><small>Maximum 512 px per side, 8 MiB per file, 64 MiB per batch. PNG transparency supported.</small></section>
+<section><h2>Preview & edit animation</h2><canvas id="preview" width="64" height="64" aria-label="Animation preview"></canvas><label>Frames per second <input id="fps" type="number" min="1" max="60" value="8"></label><button id="play" disabled>Play</button><button id="pause" disabled>Pause</button><div><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button><span id="frameLabel">No frames</span></div><label>Frame position <input id="seek" type="range" min="1" max="1" value="1" disabled></label><button id="left" disabled>Move earlier</button><button id="right" disabled>Move later</button><button id="duplicate" disabled>Duplicate</button><button id="remove" disabled>Remove</button><hr><button id="save" disabled>Save animation</button><label>Open animation <input id="projectFile" type="file" accept=".json,application/json"></label><button id="restore">Open animation</button><p id="status" role="status" aria-live="polite">Create or import an animation to begin.</p><button id="png" disabled>Download sprite sheet (PNG)</button><button id="json" disabled>Download frame information (JSON)</button><p><small>Export both files together. Save an animation file to keep your frames and playback speed editable. Unsaved changes are lost when the page closes.</small></p></section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), MAX=64, SIDE=512, BYTES=8*1024*1024;
+let frames=[], timer=null, pos=0, source='', busy=false;
+const number=(id,min,max)=>{const v=$(id).valueAsNumber;if(!Number.isInteger(v)||v<min||v>max)throw Error(id+' must be an integer from '+min+' to '+max);return v;};
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+function status(s){$('status').textContent=s;}
+function controls(){for(const id of ['generate','import','restore'])$(id).disabled=busy;for(const id of ['play','pause','png','json','prev','next','seek','left','right','duplicate','remove','save'])$(id).disabled=busy||!frames.length;$('left').disabled=busy||pos<=0;$('right').disabled=busy||pos>=frames.length-1;$('duplicate').disabled=busy||!frames.length||frames.length>=MAX;$('remove').disabled=busy||frames.length<=1;}
+function stop(){clearInterval(timer);timer=null;}
+function show(){if(!frames.length)return;const c=$('preview'),f=frames[pos];c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0);$('frameLabel').textContent=(pos+1)+' / '+frames.length;$('seek').max=frames.length;$('seek').value=pos+1;controls();}
+function commit(next,kind){stop();frames=next;source=kind;pos=0;show();controls();status('Valid: '+frames.length+' frame(s), '+frames[0].width+' × '+frames[0].height+' px.');}
+function generate(){const size=number('size',8,SIDE),count=number('count',1,MAX),next=[];for(let i=0;i<count;i++){const c=canvas(size,size),g=c.getContext('2d'),r=Math.max(1,Math.floor(size/6)),x=size/2,y=size-r-1-Math.round(Math.min(i,count-i)/Math.max(1,Math.floor(count/2))*(size-2*r-2));g.fillStyle=$('color').value;g.beginPath();if($('shape').value==='square')g.rect(x-r,y-r,2*r,2*r);else if($('shape').value==='diamond'){g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();}else g.arc(x,y,r,0,Math.PI*2);g.fill();next.push(c);}commit(next,'procedural');}
+async function readFrames(){const files=Array.from($('files').files).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);commit(await decodeFrames(files),'imported');}
+async function decodeFrames(files){if(!files.length||files.length>MAX)throw Error('Choose 1 to 64 PNG files.');if(new Set(files.map(f=>f.name)).size!==files.length)throw Error('Duplicate filenames.');if(files.reduce((n,f)=>n+f.size,0)>64*1024*1024)throw Error('Batch exceeds 64 MiB.');const next=[];for(const f of files){if(f.size<33||f.size>BYTES)throw Error('File size outside limits: '+f.name);const bytes=new Uint8Array(await f.arrayBuffer()),v=new DataView(bytes.buffer);if([137,80,78,71,13,10,26,10].some((b,i)=>bytes[i]!==b)||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)throw Error('Invalid PNG header: '+f.name);const w=v.getUint32(16),h=v.getUint32(20);if(w<8||h<8||w>SIDE||h>SIDE)throw Error('PNG dimensions outside limits: '+f.name);if(next.length&&(next[0].width!==w||next[0].height!==h))throw Error('Frame dimensions do not match: '+f.name);for(let p=8;p+12<=bytes.length;){const len=v.getUint32(p),type=v.getUint32(p+4);if(len>bytes.length-p-12)throw Error('Truncated PNG: '+f.name);if(type===0x6163544c)throw Error('Animated PNG is not supported: '+f.name);p+=12+len;}const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));try{if(bitmap.width!==w||bitmap.height!==h)throw Error('Decoded dimensions differ.');const c=canvas(w,h),g=c.getContext('2d');g.drawImage(bitmap,0,0);const rgba=g.getImageData(0,0,w,h).data;let visible=false;for(let i=3;i<rgba.length;i+=4)if(rgba[i]){visible=true;break;}if(!visible)throw Error('Fully transparent frame: '+f.name);next.push(c);}finally{bitmap.close();}}return next;}
+function metadata(){const w=frames[0].width,h=frames[0].height,columns=Math.min(8,frames.length);return {schema:1,id:'sprite_animation',width:w,height:h,frames:frames.length,fps:number('fps',1,60),source,atlas:{file:'atlas.png',columns,rows:Math.ceil(frames.length/columns),order:'row-major'}};}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function guarded(fn){return async()=>{if(busy)return;busy=true;controls();try{await fn();}catch(e){status('Error: '+e.message+' Previous valid frames, if any, are unchanged.');}finally{busy=false;controls();}};}
+$('generate').onclick=guarded(generate);$('import').onclick=guarded(readFrames);
+$('play').onclick=guarded(()=>{const fps=number('fps',1,60);stop();timer=setInterval(()=>{pos=(pos+1)%frames.length;show();},1000/fps);});$('pause').onclick=stop;
+$('json').onclick=guarded(()=>download(new Blob([JSON.stringify(metadata(),null,2)+'\n'],{type:'application/json'}),'metadata.json'));
+$('png').onclick=guarded(async()=>{const m=metadata(),c=canvas(m.atlas.columns*m.width,m.atlas.rows*m.height),g=c.getContext('2d');frames.forEach((f,i)=>g.drawImage(f,(i%m.atlas.columns)*m.width,Math.floor(i/m.atlas.columns)*m.height));const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw Error('Atlas encoding failed.');download(blob,'atlas.png');});
+const PROJECT_LIMIT=32*1024*1024;
+function seek(index){stop();pos=Math.max(0,Math.min(frames.length-1,index));show();}
+function edited(){source='edited';show();status('Valid: '+frames.length+' frame(s). Save project to keep changes.');}
+$('prev').onclick=()=>seek(pos-1);$('next').onclick=()=>seek(pos+1);
+$('seek').oninput=()=>seek(Number($('seek').value)-1);
+$('left').onclick=guarded(()=>{stop();if(pos>0){[frames[pos-1],frames[pos]]=[frames[pos],frames[pos-1]];pos--;edited();}});
+$('right').onclick=guarded(()=>{stop();if(pos<frames.length-1){[frames[pos+1],frames[pos]]=[frames[pos],frames[pos+1]];pos++;edited();}});
+$('duplicate').onclick=guarded(()=>{stop();if(frames.length>=MAX)throw Error('Frame limit reached.');const f=frames[pos],c=canvas(f.width,f.height);c.getContext('2d').drawImage(f,0,0);frames.splice(++pos,0,c);edited();});
+$('remove').onclick=guarded(()=>{stop();if(frames.length<=1)throw Error('Keep at least one frame.');frames.splice(pos,1);pos=Math.min(pos,frames.length-1);edited();});
+$('save').onclick=guarded(()=>{stop();const fps=number('fps',1,60),images=[];let total=0;for(const frame of frames){const data=frame.toDataURL('image/png');total+=data.length;if(total>PROJECT_LIMIT-1024)throw Error('Project exceeds 32 MiB. Reduce the frame count or resolution.');images.push(data);}const project={format:'yz-sprite-project',version:1,fps,source,position:pos,images};download(new Blob([JSON.stringify(project)],{type:'application/json'}),'animation.yz.json');status('Animation downloaded. Keep the file to reopen your animation.');});
+$('restore').onclick=guarded(async()=>{const file=$('projectFile').files[0];if(!file||file.size>PROJECT_LIMIT)throw Error('Choose a project JSON file up to 32 MiB.');const p=JSON.parse(await file.text());if(!p||p.format!=='yz-sprite-project'||p.version!==1||!Number.isInteger(p.fps)||p.fps<1||p.fps>60||!Array.isArray(p.images)||p.images.length<1||p.images.length>MAX||!Number.isInteger(p.position)||p.position<0||p.position>=p.images.length||!['procedural','imported','edited'].includes(p.source))throw Error('Invalid or unsupported project.');const files=p.images.map((data,i)=>{if(typeof data!=='string'||!data.startsWith('data:image/png;base64,')||data.length>Math.ceil(BYTES/3)*4+32)throw Error('Invalid project frame.');const raw=atob(data.slice(22));return new File([Uint8Array.from(raw,c=>c.charCodeAt(0))],String(i).padStart(3,'0')+'.png',{type:'image/png'});});const next=await decodeFrames(files);commit(next,p.source);$('fps').value=p.fps;pos=p.position;show();backupSoon();status('Project reopened: '+frames.length+' frame(s).');});
+// Beginner workflow: the application remains a single offline HTML file.
+const guide=document.createElement('section');guide.id='welcome';guide.innerHTML=`<h2>Make your first animation</h2><p>Start with a sample, see it move, and save the result. No account or coding needed.</p><div class="quick"><button id="quickStart">1. Create a sample</button><button id="quickPlay" disabled>2. Play animation</button><button id="bundle" disabled>3. Download files</button></div><p id="hint" role="status">Try the sample first, or import your own images. Save your animation to continue editing later.</p><details><summary>How to use this studio</summary><p>Open this HTML file in a compatible desktop browser. Create a sample, play it, then download the ZIP. To continue editing, choose Save animation and keep the JSON file. Use Open animation to return to your work. You do not need a terminal or a development environment.</p><p>If your browser blocks local HTML files, try another compatible desktop browser. Keep browser security settings enabled.</p></details><div><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div><label><input id="autoBackup" type="checkbox"> Keep a recovery copy in this browser (optional)</label><button id="recover" disabled>Recover last copy</button><button id="clearBackup">Clear recovery copy</button><small id="backupStatus" role="status">Browser recovery is limited. Download your animation to keep a reliable copy.</small>`;document.querySelector('main').before(guide);
+const theme=document.createElement('style');theme.textContent='#welcome{margin:0 0 16px}#welcome h2{margin-top:0}.quick{display:flex;flex-wrap:wrap;gap:6px}.quick button{flex:1 1 175px;min-height:48px}#bundle{background:#ffc775;color:#312010}#backupStatus{display:block;margin:8px 0}summary{cursor:pointer;color:#8de0b1}button{min-height:44px}input[type=file]{display:block;max-width:100%;font-size:.9rem}';document.head.append(theme);
+const undoStack=[],redoStack=[],HISTORY_MAX=4,RECOVERY_KEY='yz-sprite-recovery-v1',RECOVERY_LIMIT=2*1024*1024;
+function snapshot(){return {frames:frames.slice(),pos,source,fps:$('fps').value};}
+function remember(){undoStack.push(snapshot());const memory=()=>[...new Set(undoStack.flatMap(s=>s.frames))].reduce((n,c)=>n+c.width*c.height*4,0);while(undoStack.length>HISTORY_MAX||memory()>64*1024*1024)undoStack.shift();redoStack.length=0;}
+function restoreSnapshot(s){stop();frames=s.frames.slice();pos=s.pos;source=s.source;$('fps').value=s.fps;if(frames.length)show();else{const c=$('preview');c.width=64;c.height=64;$('frameLabel').textContent='No frames';$('seek').max=1;$('seek').value=1;}controls();backupSoon();status('History restored.');}
+const baseControls=controls;controls=function(){baseControls();for(const id of ['quickPlay','bundle'])$(id).disabled=busy||!frames.length;$('quickStart').disabled=busy;$('undo').disabled=busy||!undoStack.length;$('redo').disabled=busy||!redoStack.length;$('hint').textContent=frames.length?'Your animation is ready. Watch it, export a ZIP, or edit the frames below.':'Start with the sample, or import your own PNG frames below.';};
+const baseCommit=commit;commit=function(next,kind){remember();baseCommit(next,kind);backupSoon();};
+for(const id of ['left','right','duplicate','remove']){const handler=$(id).onclick;$(id).onclick=async()=>{if(busy||$(id).disabled)return;remember();await handler();controls();backupSoon();};}
+$('undo').onclick=()=>{if(busy||!undoStack.length)return;redoStack.push(snapshot());restoreSnapshot(undoStack.pop());};$('redo').onclick=()=>{if(busy||!redoStack.length)return;undoStack.push(snapshot());restoreSnapshot(redoStack.pop());};
+$('quickStart').onclick=guarded(()=>{$('size').value=64;$('count').value=8;$('shape').value='orb';$('color').value='#20aa78';generate();$('fps').value=8;backupSoon();});$('quickPlay').onclick=()=>{$('play').click();};
+function projectObject(){const fps=number('fps',1,60),images=[];let total=0;for(const f of frames){const data=f.toDataURL('image/png');total+=data.length;if(total>PROJECT_LIMIT-1024)throw Error('Project too large. Use fewer or smaller frames.');images.push(data);}return {format:'yz-sprite-project',version:1,fps,source,position:pos,images};}
+function projectBlob(){return new Blob([JSON.stringify(projectObject())],{type:'application/json'});}
+function recoveryAvailable(){try{$('recover').disabled=!localStorage.getItem(RECOVERY_KEY);}catch{$('recover').disabled=true;$('backupStatus').textContent='Browser recovery storage unavailable. Save your project manually.';}}
+let backupTimer;function backupSoon(){clearTimeout(backupTimer);if(!$('autoBackup').checked||!frames.length)return;backupTimer=setTimeout(()=>{try{const data=JSON.stringify(projectObject());if(data.length>RECOVERY_LIMIT)throw Error('Recovery copy too large');localStorage.setItem(RECOVERY_KEY,data);$('backupStatus').textContent='Local recovery copy saved. Save a project file as well.';}catch{$('backupStatus').textContent='Recovery unavailable or too large. Save a project file now.';}recoveryAvailable();},350);}
+$('autoBackup').onchange=backupSoon;$('fps').addEventListener('change',backupSoon);$('clearBackup').onclick=()=>{clearTimeout(backupTimer);$('autoBackup').checked=false;try{localStorage.removeItem(RECOVERY_KEY);$('backupStatus').textContent='Recovery copy cleared.';}catch{$('backupStatus').textContent='Could not clear browser storage.';}recoveryAvailable();};
+$('recover').onclick=async()=>{if(busy)return;try{const raw=localStorage.getItem(RECOVERY_KEY);if(!raw||raw.length>RECOVERY_LIMIT)throw Error('No valid recovery copy');const transfer=new DataTransfer();transfer.items.add(new File([raw],'recovery.json',{type:'application/json'}));$('projectFile').files=transfer.files;await $('restore').onclick();}catch(e){status('Recovery failed: '+e.message);}};
+// Standard uncompressed ZIP, fixed ASCII entry names, no remote dependencies.
+function crc32(bytes){let crc=0xffffffff;for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
+async function zipStore(entries){const chunks=[],central=[];let offset=0,centralSize=0;const enc=new TextEncoder();for(const [name,blob] of entries){const n=enc.encode(name),data=new Uint8Array(await blob.arrayBuffer()),crc=crc32(data);const local=new Uint8Array(30+n.length),l=new DataView(local.buffer);l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(12,33,true);l.setUint32(14,crc,true);l.setUint32(18,data.length,true);l.setUint32(22,data.length,true);l.setUint16(26,n.length,true);local.set(n,30);const c=new Uint8Array(46+n.length),v=new DataView(c.buffer);v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);v.setUint16(6,20,true);v.setUint16(14,33,true);v.setUint32(16,crc,true);v.setUint32(20,data.length,true);v.setUint32(24,data.length,true);v.setUint16(28,n.length,true);v.setUint32(42,offset,true);c.set(n,46);chunks.push(local,data);central.push(c);offset+=local.length+data.length;centralSize+=c.length;}const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);return new Blob([...chunks,...central,end],{type:'application/zip'});}
+$('bundle').onclick=guarded(async()=>{stop();const m=metadata(),p=projectBlob(),c=canvas(m.atlas.columns*m.width,m.atlas.rows*m.height),g=c.getContext('2d');frames.forEach((f,i)=>g.drawImage(f,(i%m.atlas.columns)*m.width,Math.floor(i/m.atlas.columns)*m.height));const atlas=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!atlas)throw Error('Could not export atlas');const zip=await zipStore([['atlas.png',atlas],['metadata.json',new Blob([JSON.stringify(m,null,2)])],['animation.yz.json',p],['START-HERE.txt',new Blob(['atlas.png: all frames on one image.\nmetadata.json: frame size, count and playback speed.\nanimation.yz.json: reopen in Animation to keep editing.\n'])]]);download(zip,'YZ-animation.zip');status('Your ZIP is ready. It includes a sprite sheet, frame information and an editable animation.');});
+recoveryAvailable();controls();
+</script>
+<script>
+(()=>{'use strict';
+const catalog=[{"id":"procedural","name":"Built-in Sprite Lab","kind":"local","ops":["sprite.generate","sprite.validate","sprite.atlas"],"status":"prototype","docs":""},{"id":"gemini","name":"Google Gemini","kind":"cloud","ops":["text.plan","text.dialogue","code.assist","image.analyze","audio.generate"],"status":"research","docs":"https://ai.google.dev/gemini-api/docs/pricing"},{"id":"groq","name":"Groq","kind":"cloud","ops":["text.plan","text.dialogue","code.assist","audio.transcribe"],"status":"research","docs":"https://console.groq.com/docs/rate-limits"},{"id":"openrouter","name":"OpenRouter","kind":"cloud","ops":["text.plan","text.dialogue","code.assist"],"status":"research","docs":"https://openrouter.ai/docs"},{"id":"cloudflare","name":"Cloudflare Workers AI","kind":"cloud","ops":["text.plan","image.generate","audio.transcribe"],"status":"research","docs":"https://developers.cloudflare.com/workers-ai/platform/pricing/"},{"id":"pollinations","name":"Pollinations","kind":"cloud","ops":["image.generate","text.plan"],"status":"research","docs":"https://pollinations.ai/"},{"id":"ollama","name":"Ollama","kind":"local","ops":["text.plan","text.dialogue","code.assist"],"status":"research","docs":"https://github.com/ollama/ollama"},{"id":"llamacpp","name":"llama.cpp","kind":"local","ops":["text.plan","text.dialogue","code.assist"],"status":"research","docs":"https://github.com/ggml-org/llama.cpp"},{"id":"comfyui","name":"ComfyUI","kind":"local","ops":["image.generate","video.generate"],"status":"research","docs":"https://github.com/Comfy-Org/ComfyUI"},{"id":"sdcpp","name":"stable-diffusion.cpp","kind":"local","ops":["image.generate"],"status":"research","docs":"https://github.com/leejet/stable-diffusion.cpp"},{"id":"rembg","name":"rembg","kind":"local","ops":["image.remove-background"],"status":"research","docs":"https://github.com/danielgatis/rembg"},{"id":"piper","name":"Piper","kind":"local","ops":["audio.generate"],"status":"research","docs":"https://github.com/OHF-Voice/piper1-gpl"},{"id":"whispercpp","name":"whisper.cpp","kind":"local","ops":["audio.transcribe"],"status":"research","docs":"https://github.com/ggml-org/whisper.cpp"},{"id":"blender","name":"Blender","kind":"local","ops":["model.generate","animation.render"],"status":"research","docs":"https://www.blender.org/"},{"id":"openai","name":"OpenAI","kind":"cloud","ops":["text.plan","text.dialogue","code.assist","image.generate","audio.generate"],"status":"research","docs":"https://platform.openai.com/docs"},{"id":"meshy","name":"Meshy","kind":"cloud","ops":["model.generate"],"status":"research","docs":"https://www.meshy.ai/"},{"id":"tripo","name":"Tripo","kind":"cloud","ops":["model.generate"],"status":"research","docs":"https://www.tripo3d.ai/"},{"id":"runway","name":"Runway","kind":"cloud","ops":["video.generate"],"status":"research","docs":"https://runwayml.com/"},{"id":"elevenlabs","name":"ElevenLabs","kind":"cloud","ops":["audio.generate"],"status":"research","docs":"https://elevenlabs.io/"},{"id":"azure-speech","name":"Azure Speech","kind":"cloud","ops":["audio.generate","audio.transcribe"],"status":"research","docs":"https://azure.microsoft.com/en-us/products/ai-services/ai-speech"},{"id":"custom","name":"Custom provider","kind":"cloud","ops":[],"status":"research","docs":""}];
+function filterProviders(catalog,operation,mode,query){
+ const q=String(query??"").trim().toLowerCase();
+ return catalog.filter(p=>(operation==="all"||p.ops.includes(operation))&&(mode!=="offline"||p.kind==="local")&&(!q||p.name.toLowerCase().includes(q)||p.id.includes(q))).map(p=>({name:p.name,id:p.id,kind:p.kind,status:p.status==="prototype"?"Available prototype in Sprite Lab":"Not connected — research candidate",ops:p.ops.join(", ")}));
+}
+const section=document.createElement('section');section.id='provider-catalog';section.style.marginTop='16px';
+section.innerHTML='<h2>AI & computing</h2><p>Explore optional tools for future projects. The built-in animation tools work offline today. This catalog does not connect to services or charge you.</p><details><summary>Browse planned integrations</summary><label>Task <select id="providerTask"></select></label><label>Connection <select id="providerMode"><option value="offline">Offline (local only)</option><option value="all">Show all research candidates</option></select></label><label>Search <input id="providerSearch" type="search" placeholder="e.g. Blender, Gemini"></label><p id="providerSummary" role="status"></p><div id="providerList"></div><small>Free cloud quotas, model access, licenses and age requirements need account-specific verification. No connection or installation occurs when browsing this list.</small></details>';
+document.querySelector('main').after(section);
+const task=section.querySelector('#providerTask'),mode=section.querySelector('#providerMode'),search=section.querySelector('#providerSearch'),list=section.querySelector('#providerList'),summary=section.querySelector('#providerSummary');
+const labels={'all':'All tasks','sprite.generate':'Create sprites','sprite.validate':'Validate frames','sprite.atlas':'Build sprite atlas','text.plan':'Plan games and stories','text.dialogue':'Write dialogue','code.assist':'Coding assistance','image.analyze':'Analyze images','image.generate':'Create images','image.remove-background':'Remove background','audio.generate':'Generate voice/audio','audio.transcribe':'Transcribe audio','model.generate':'Create 3D models','animation.render':'Render animation','video.generate':'Create video'};
+for(const [value,label] of Object.entries(labels)){const option=document.createElement('option');option.value=value;option.textContent=label;task.append(option);}
+function render(){const rows=filterProviders(catalog,task.value,mode.value,search.value);summary.textContent=rows.length+' option(s). Research candidates cannot be used yet.';list.replaceChildren();for(const row of rows){const card=document.createElement('div');card.style.cssText='border-top:1px solid #40515b;padding:10px 0';const h=document.createElement('strong');h.textContent=row.name;const p=document.createElement('p');p.style.margin='4px 0';p.textContent=(row.kind==='local'?'Local option (planned)':'Cloud option (planned)')+' · '+row.status;const small=document.createElement('small');small.textContent=row.ops||'Custom capabilities require a reviewed adapter.';card.append(h,p,small);list.append(card);}}
+task.addEventListener('change',render);mode.addEventListener('change',render);search.addEventListener('input',render);render();
+})();
+</script>
+<script>
+(()=>{'use strict';
+function validateMetadata(m){
+  if(!m||m.schema!==1||typeof m.id!=='string'||!/^[a-z0-9_-]{1,48}$/.test(m.id))throw Error('Invalid sprite metadata');
+  for(const [k,max] of [['width',512],['height',512],['frames',64],['fps',60]])if(!Number.isInteger(m[k])||m[k]<1||m[k]>max)throw Error('Invalid '+k);
+  const a=m.atlas;
+  if(!a||a.file!=='atlas.png'||a.order!=='row-major'||!Number.isInteger(a.columns)||a.columns<1||a.columns>8||a.columns>m.frames||a.rows!==Math.ceil(m.frames/a.columns))throw Error('Invalid atlas layout');
+  return {id:m.id,width:m.width,height:m.height,frames:m.frames,fps:m.fps,columns:a.columns,rows:a.rows};
+}
+function regions(m){
+  const v=validateMetadata(m);
+  return Array.from({length:v.frames},(_,i)=>({index:i,x:(i%v.columns)*v.width,y:Math.floor(i/v.columns)*v.height,width:v.width,height:v.height}));
+}
+function phaserConfig(m,atlasUrl='atlas.png'){
+  const v=validateMetadata(m);
+  if(typeof atlasUrl!=='string'||!atlasUrl||atlasUrl.length>512)throw Error('Invalid atlas URL');
+  return {textureKey:v.id,animationKey:v.id+'_loop',atlasUrl,frameConfig:{frameWidth:v.width,frameHeight:v.height},animation:{key:v.id+'_loop',frames:regions(m).map(r=>({key:v.id,frame:r.index})),frameRate:v.fps,repeat:-1}};
+}
+function godotResource(m,resourcePath){
+  const v=validateMetadata(m);
+  if(typeof resourcePath!=='string'||!/^res:\/\/(?:[a-zA-Z0-9_-]+\/)*atlas\.png$/.test(resourcePath)||resourcePath.length>240)throw Error('Use a safe res:// path ending in atlas.png');
+  const r=regions(m),lines=['[gd_resource type="SpriteFrames" load_steps='+ (r.length+2)+' format=3]','','[ext_resource type="Texture2D" path="'+resourcePath+'" id="1_atlas"]',''];
+  for(const f of r)lines.push('[sub_resource type="AtlasTexture" id="frame_'+f.index+'"]','atlas = ExtResource("1_atlas")','region = Rect2('+[f.x,f.y,f.width,f.height].join(', ')+')','');
+  lines.push('[resource]','animations = [{','"frames": [');
+  for(const f of r)lines.push('{"duration": 1.0, "texture": SubResource("frame_'+f.index+'")}'+(f.index===r.length-1?'':','));
+  lines.push('],','"loop": true,','"name": &"'+v.id+'",','"speed": '+v.fps+'.0','}]','');
+  return lines.join('\n');
+}
+function unityRegions(m){
+  const v=validateMetadata(m);
+  return {name:v.id,fps:v.fps,textureWidth:v.columns*v.width,textureHeight:v.rows*v.height,frames:regions(m).map(r=>({name:v.id+'_'+r.index,x:r.x,y:v.rows*v.height-r.y-r.height,width:r.width,height:r.height}))};
+}
+
+function profileHardware(facts){
+ const cores=Number.isInteger(facts?.cores)&&facts.cores>0?Math.min(facts.cores,128):null;
+ const ramGiB=typeof facts?.ramGiB==='number'&&Number.isFinite(facts.ramGiB)&&facts.ramGiB>0?facts.ramGiB:null;
+ const available=typeof facts?.availableGiB==='number'&&Number.isFinite(facts.availableGiB)&&facts.availableGiB>=0?facts.availableGiB:null;
+ const gpu=facts?.gpuVerified===true;
+ const level=cores===null||ramGiB===null||ramGiB<6||cores<4||(available!==null&&available<2)?'lite':ramGiB<12||cores<8||(available!==null&&available<4)?'standard':'advanced';
+ const ceilings={lite:[1,64,16],standard:[2,128,32],advanced:[4,256,64]}[level];
+ const workers=Math.max(1,Math.min(ceilings[0],Math.floor((cores??2)/2)));
+ return {profile:level,cores,ramGiB,availableGiB:available,workers,previewSize:ceilings[1],maxSuggestedFrames:ceilings[2],gpuAvailable:gpu,execution:'cpu',memoryUnknown:ramGiB===null,estimated:true};
+}
+const components=[
+ {id:'studio',name:'Creator Studio',required:true,kind:'built-in',source:null},
+ {id:'blender',name:'Blender',required:false,kind:'optional',source:'https://www.blender.org/download/'},
+ {id:'ollama',name:'Ollama',required:false,kind:'optional',source:'https://ollama.com/download'},
+ {id:'rust',name:'Rust',required:false,kind:'developer',source:'https://www.rust-lang.org/tools/install'}
+];
+function dependencyPlan(requested,inventory,approvedPackages){
+ if(!Array.isArray(requested)||requested.some(id=>!components.some(c=>c.id===id)))throw Error('Unknown dependency');
+ return components.filter(c=>c.required||requested.includes(c.id)).map(c=>{
+   const state=inventory?.[c.id];
+   if(c.id==='studio'||(state?.verified===true&&state?.compatible===true))return {id:c.id,status:'ready',action:'none'};
+   const pkg=approvedPackages?.[c.id];
+   // Metadata alone does not authorize download or execute code.
+   const reviewed=Boolean(pkg&&pkg.reviewed===true&&typeof pkg.version==='string'&&pkg.version.length>0&&/^[a-f0-9]{64}$/.test(pkg.sha256??'')&&pkg.platform===state?.platform&&state?.platform&&pkg.licenseApproved===true);
+   return {id:c.id,status:reviewed?'reviewed-package-candidate':'needs-review',action:'manual-official-download',source:c.source,autoExecute:false};
+ });
+}
+
+// User-facing optional engine exports and approximate hardware advice.
+const box=document.createElement('section');
+box.style.marginTop='16px';
+box.innerHTML='<h2>Export to a game engine</h2><p>Download an atlas and engine-specific helper files in one ZIP. No engine files are changed automatically.</p><label>Game engine <select id="exportEngine"><option value="phaser">Phaser</option><option value="godot">Godot 4</option><option value="unity">Unity (frame data)</option></select></label><label id="godotPathLabel" hidden>Godot atlas path <input id="godotPath" value="res://assets/yz/atlas.png" maxlength="240"></label><button id="engineZip" disabled>Download engine files</button><p><small>Preview format: actual engine integration has not yet been verified. Follow the instructions in the ZIP.</small></p><h2>Device settings</h2><p id="hardwareSummary"></p><button id="applyProfile">Use recommended settings</button><small> Estimates from browser-reported CPU and memory; GPU acceleration is not enabled by this page.</small>';
+document.querySelector('main').after(box);
+const engine=box.querySelector('#exportEngine'),exportButton=box.querySelector('#engineZip'),pathLabel=box.querySelector('#godotPathLabel');
+engine.onchange=()=>{pathLabel.hidden=engine.value!=='godot';};
+const oldControls=controls;controls=function(){oldControls();exportButton.disabled=busy||!frames.length;box.querySelector('#applyProfile').disabled=busy;};
+const suggested=profileHardware({cores:navigator.hardwareConcurrency,ramGiB:navigator.deviceMemory,gpuVerified:false});
+box.querySelector('#hardwareSummary').textContent='Recommended profile: '+suggested.profile+' · '+(suggested.cores??'unknown')+' logical CPU threads · '+(suggested.ramGiB??'unknown')+' GB reported RAM. Suggested preview '+suggested.previewSize+' px, up to '+suggested.maxSuggestedFrames+' frames. This is advice, not a performance guarantee.';
+box.querySelector('#applyProfile').onclick=()=>{if(busy)return;$('size').value=suggested.previewSize;$('count').value=Math.min(8,suggested.maxSuggestedFrames);status('Recommended settings applied for your next generated animation. Existing frames are unchanged.');};
+exportButton.onclick=guarded(async()=>{
+ stop();const m=metadata(),target=engine.value;
+ const c=canvas(m.atlas.columns*m.width,m.atlas.rows*m.height),g=c.getContext('2d');
+ frames.forEach((f,i)=>g.drawImage(f,(i%m.atlas.columns)*m.width,Math.floor(i/m.atlas.columns)*m.height));
+ const png=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!png)throw Error('Atlas export failed');
+ const entries=[['atlas.png',png],['metadata.json',new Blob([JSON.stringify(m,null,2)])]];
+ let help='Experimental export. Review the actual atlas in your engine. Keep the original project file separately.\n';
+ if(target==='phaser'){
+   const config=phaserConfig(m);
+   entries.push(['phaser-config.json',new Blob([JSON.stringify(config,null,2)])]);
+   help+='Load phaser-config.json in your project. In preload use scene.load.spritesheet(config.textureKey, config.atlasUrl, config.frameConfig). In create use scene.anims.create(config.animation); play config.animationKey. Set the atlas URL to your actual asset location. Use unique keys per asset.\n';
+ }else if(target==='godot'){
+   const path=box.querySelector('#godotPath').value;
+   entries.push(['animation.tres',new Blob([godotResource(m,path)])]);
+   help+='Copy atlas.png into your Godot project at '+path+'. Copy animation.tres into your project. After import, assign the SpriteFrames resource to AnimatedSprite2D and select '+m.id+'. The atlas must have its original dimensions.\n';
+ }else if(target==='unity'){
+   entries.push(['unity-frames.json',new Blob([JSON.stringify(unityRegions(m),null,2)])]);
+   help+='Use frame rectangles from unity-frames.json (bottom-left origin). Texture import and animation setup remain manual. The unpublished Unity helper is not bundled here.\n';
+ }else throw Error('Unknown engine');
+ entries.push(['START-HERE.txt',new Blob([help])]);
+ download(await zipStore(entries),'YZ-'+target+'-assets.zip');status('Engine export ZIP created. Read START-HERE.txt before importing.');
+});
+controls();
+
+})();
+</script>
+<script>
+(()=>{'use strict';
+const RECIPES=['coin','tree','crop','crystal'];
+const LIMITS=Object.freeze({assets:8,frames:16,minSize:16,maxSize:128,title:80,projectBytes:32768});
+function validateProject(input){
+ if(!input||input.format!=='yz-creator-project'||input.version!==1||typeof input.title!=='string'||!input.title.trim()||input.title.length>LIMITS.title||!Array.isArray(input.assets)||input.assets.length>LIMITS.assets)throw Error('Invalid creator project');
+ const seen=new Set();
+ const assets=input.assets.map(a=>{
+  if(!a||typeof a.id!=='string'||!/^[a-z][a-z0-9_-]{0,39}$/.test(a.id)||seen.has(a.id)||!RECIPES.includes(a.recipe)||!Number.isInteger(a.size)||a.size<LIMITS.minSize||a.size>LIMITS.maxSize||!Number.isInteger(a.frames)||a.frames<1||a.frames>LIMITS.frames||!Number.isInteger(a.fps)||a.fps<1||a.fps>30||typeof a.color!=='string'||!/^#[0-9a-f]{6}$/i.test(a.color))throw Error('Invalid or duplicate asset recipe');
+  seen.add(a.id);
+  return {id:a.id,recipe:a.recipe,size:a.size,frames:a.frames,fps:a.fps,color:a.color.toLowerCase()};
+ });
+ const p={format:'yz-creator-project',version:1,title:input.title.trim(),assets};
+ if(input.world!==undefined&&input.world!==null)p.world=validateWorld(input.world,assets);
+ return p;
+}
+function newProject(title='My dream game'){
+ return validateProject({format:'yz-creator-project',version:1,title,assets:[]});
+}
+function exampleProject(){
+ return validateProject({format:'yz-creator-project',version:1,title:'My first farm',assets:[
+ {id:'coin',recipe:'coin',size:64,frames:8,fps:8,color:'#e6b840'},
+ {id:'tree',recipe:'tree',size:64,frames:8,fps:6,color:'#478f4e'},
+ {id:'crop',recipe:'crop',size:64,frames:8,fps:6,color:'#70ba43'}]});
+}
+function makePlan(project){
+ const p=validateProject(project);
+ return p.assets.flatMap(a=>['generate','validate','atlas'].map(action=>({assetId:a.id,action})));
+}
+function recipeFrame(asset,index){
+ const a=validateProject({format:'yz-creator-project',version:1,title:'Recipe',assets:[asset]}).assets[0];
+ if(!Number.isInteger(index)||index<0||index>=a.frames)throw Error('Invalid frame');
+ const phase=Math.sin(index/a.frames*Math.PI*2),v=a.size/32,rects=[];
+ function r(x,y,w,h,fill){const left=Math.round(x*v),top=Math.round(y*v),right=Math.round((x+w)*v),bottom=Math.round((y+h)*v);rects.push({x:left,y:top,w:right-left,h:bottom-top,fill});}
+ const c=a.color,shift=Math.round(phase*2);
+ if(a.recipe==='coin'){
+  const w=Math.max(4,Math.round(8+4*Math.cos(index/a.frames*Math.PI*2)));
+  r(16-w,8,w*2,16,'#805325');r(16-w+1,9,w*2-2,14,c);r(15,11,2,10,'#fff0aa');
+ }else if(a.recipe==='tree'){
+  r(14,17,4,12,'#754f32');r(7+shift,9,18,12,c);r(10+shift,5,12,8,c);r(5+shift,13,6,7,c);r(22+shift,12,5,7,c);r(10+shift,8,5,3,'#a3cf76');
+ }else if(a.recipe==='crop'){
+  r(6,25,20,3,'#754f32');r(15,12,2,14,'#557d31');r(8+shift,13,8,5,c);r(17+shift,9,7,5,c);r(13,5+shift,6,8,'#f2c850');
+ }else{
+  const y=8+shift;r(13,y,6,17,c);r(10,y+4,12,9,c);r(14,y+2,2,12,'#dffaff');r(19,y+7,3,6,'#43658f');
+ }
+ return rects;
+}
+async function runWorkflow(project,handlers,{cancelled=()=>false,onStep=()=>{}}={}){
+ const p=validateProject(project);
+ if(!p.assets.length)throw Error('Add at least one asset');
+ for(const name of ['generate','validate','atlas'])if(typeof handlers?.[name]!=='function')throw Error('Workflow handler missing');
+ const completed=[];
+ for(const asset of p.assets){
+  let value;
+  for(const action of ['generate','validate','atlas']){
+   if(cancelled())return {status:'cancelled',completed};
+   onStep({assetId:asset.id,action,status:'running'});
+   try{
+    value=await handlers[action](asset,value);
+    if(value==null||value===false)throw Error('Step returned no valid result');
+   }catch{
+    onStep({assetId:asset.id,action,status:'failed'});
+    return {status:'failed',assetId:asset.id,action,completed};
+   }
+   if(cancelled())return {status:'cancelled',completed};
+   onStep({assetId:asset.id,action,status:'done'});
+  }
+  completed.push({assetId:asset.id,output:value});
+ }
+ return {status:'done',completed};
+}
+
+
+function validateWorld(world,assets){
+ if(!world||!Number.isInteger(world.width)||!Number.isInteger(world.height)||world.width<4||world.width>16||world.height<4||world.height>12||!Array.isArray(world.tiles)||world.tiles.length!==world.width*world.height||!Number.isInteger(world.start)||world.start<0||world.start>=world.tiles.length)throw Error('Invalid world layout');
+ const ids=new Set(assets.map(a=>a.id));
+ const tiles=world.tiles.map(id=>{if(id!==null&&(typeof id!=='string'||!ids.has(id)))throw Error('Map references a missing asset; erase those tiles before removing or renaming its recipe');return id;});
+ if(tiles[world.start]!==null)throw Error('Player start must be empty');
+ return {width:world.width,height:world.height,start:world.start,tiles};
+}
+function makeWorld(width=8,height=6){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<4||width>16||height<4||height>12)throw Error('Invalid map size');
+ return {width,height,start:0,tiles:Array(width*height).fill(null)};
+}
+function setTile(project,index,tool,assetId=null){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ const w=p.world;if(!Number.isInteger(index)||index<0||index>=w.tiles.length)throw Error('Invalid tile');
+ if(tool==='start'){if(w.tiles[index]!==null)throw Error('Erase this tile first');w.start=index;}
+ else if(tool==='erase')w.tiles[index]=null;
+ else if(tool==='place'){
+  if(index===w.start)throw Error('Move player start first');
+  if(!p.assets.some(a=>a.id===assetId))throw Error('Choose an asset');
+  w.tiles[index]=assetId;
+ }else throw Error('Unknown map tool');
+ return validateProject(p);
+}
+function newGame(project){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ const collectibles=p.world.tiles.filter(id=>id!==null&&p.assets.find(a=>a.id===id).recipe!=='tree').length;
+ return {position:p.world.start,tiles:p.world.tiles.slice(),collected:0,total:collectibles,won:false};
+}
+function movePlayer(project,state,direction){
+ const p=validateProject(project),w=p.world;if(!w||!state||!Array.isArray(state.tiles)||state.tiles.length!==w.tiles.length||!Number.isInteger(state.position)||state.position<0||state.position>=w.tiles.length)throw Error('Invalid game state');
+ const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+ if(!Object.hasOwn(d,direction))throw Error('Invalid direction');
+ if(state.won)return state;
+ const x=state.position%w.width+d[direction][0],y=Math.floor(state.position/w.width)+d[direction][1];
+ if(x<0||y<0||x>=w.width||y>=w.height)return state;
+ const index=y*w.width+x,id=state.tiles[index],asset=p.assets.find(a=>a.id===id);
+ if(id!==null&&!asset)throw Error('Unknown game tile');
+ if(asset?.recipe==='tree')return state;
+ const tiles=state.tiles.slice();let collected=state.collected;
+ if(asset){tiles[index]=null;collected++;}
+ return {position:index,tiles,collected,total:state.total,won:state.total>0&&collected===state.total};
+}
+function drawGame(canvas,project,state){
+ const p=validateProject(project),w=p.world,cell=40;
+ canvas.width=w.width*cell;canvas.height=w.height*cell;
+ const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+ for(let i=0;i<w.tiles.length;i++){
+  const x=(i%w.width)*cell,y=Math.floor(i/w.width)*cell;
+  g.fillStyle=(i%w.width+Math.floor(i/w.width))%2?'#759d59':'#83ac64';g.fillRect(x,y,cell,cell);
+  const id=state.tiles[i],a=p.assets.find(a=>a.id===id);
+  if(a)for(const r of recipeFrame(a,0)){g.fillStyle=r.fill;g.fillRect(x+Math.round(r.x*cell/a.size),y+Math.round(r.y*cell/a.size),Math.max(1,Math.round(r.w*cell/a.size)),Math.max(1,Math.round(r.h*cell/a.size)));}
+  if(state.position===i){g.fillStyle='#203a67';g.fillRect(x+12,y+15,16,20);g.fillStyle='#f4cf95';g.fillRect(x+14,y+7,12,12);g.fillStyle='#f3f2dd';g.fillRect(x+16,y+23,8,3);}
+ }
+}
+
+
+function analyzeWorld(project){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ const w=p.world,assets=new Map(p.assets.map(a=>[a.id,a])),visited=new Set([w.start]),queue=[w.start];
+ for(let i=0;i<queue.length;i++){
+  const pos=queue[i],x=pos%w.width,y=Math.floor(pos/w.width);
+  for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
+   const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w.width||ny>=w.height)continue;
+   const index=ny*w.width+nx;
+   if(!visited.has(index)&&assets.get(w.tiles[index])?.recipe!=='tree'){visited.add(index);queue.push(index);}
+  }
+ }
+ const items=w.tiles.map((id,index)=>({id,index})).filter(x=>x.id!==null&&assets.get(x.id).recipe!=='tree');
+ const unreachable=items.filter(x=>!visited.has(x.index)).map(x=>x.index);
+ return {reachableTiles:visited.size,collectibles:items.length,unreachable,completable:unreachable.length===0};
+}
+function sampleWorld(project){
+ let p=validateProject({...validateProject(project),world:makeWorld()});
+ const tree=p.assets.find(a=>a.recipe==='tree'),items=p.assets.filter(a=>a.recipe!=='tree');
+ if(tree)for(const i of [10,11,18,29])p=setTile(p,i,'place',tree.id);
+ if(items.length)for(const [j,i] of [3,14,25,37,46].entries())p=setTile(p,i,'place',items[j%items.length].id);
+ return p;
+}
+function buildGameHtml(project){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ if(!analyzeWorld(p).completable)throw Error('Some items are unreachable. Edit the map before export.');
+ const data=JSON.stringify(p).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+ const code=[validateProject,validateWorld,recipeFrame,newGame,movePlayer,drawGame].map(f=>f.toString()).join('\n');
+ const constants='const RECIPES='+JSON.stringify(RECIPES)+';const LIMITS='+JSON.stringify(LIMITS)+';';
+ const runtime="const p="+data+";let state=newGame(p);document.getElementById('title').textContent=p.title;const canvas=document.getElementById('game');function refresh(){drawGame(canvas,p,state);document.getElementById('message').textContent=state.won?'All items collected!':'Collected '+state.collected+' / '+state.total;}function move(direction){state=movePlayer(p,state,direction);refresh();}for(const b of document.querySelectorAll('[data-move]'))b.onclick=()=>move(b.dataset.move);canvas.addEventListener('keydown',e=>{const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(d){e.preventDefault();move(d);}});document.getElementById('restart').onclick=()=>{state=newGame(p);refresh();};refresh();";
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; base-uri \'none\'"><title>YZ Game</title><style>body{font:16px system-ui;background:#101820;color:#edf3f6;max-width:720px;margin:auto;padding:20px}canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}button{font:inherit;padding:12px;margin:4px;background:#8de0b1;border:0;border-radius:6px}button:focus-visible,canvas:focus-visible{outline:3px solid #ffc775}</style><h1 id="title"></h1><p>Collect items. Trees block movement. Use buttons, or focus the game and use arrow keys.</p><canvas id="game" tabindex="0" aria-label="Game world"></canvas><p id="message" role="status"></p><button data-move="up">Up</button><button data-move="left">Left</button><button data-move="down">Down</button><button data-move="right">Right</button><button id="restart">Restart</button><scr'+'ipt>'+constants+code+'\n'+runtime+'</scr'+'ipt></html>';
+}
+
+const panel=document.createElement('section');
+panel.id='creator-project';panel.style.margin='16px 0';
+panel.innerHTML='<h2>Project & assets</h2><p>Build a list of assets, then create all the animations and sprite sheets together. Everything stays on your device.</p><label>Project name <input id="yzTitle" maxlength="80" value="My dream game"></label><button id="yzExample">Try the farm example</button><button id="yzNew">New project</button><button id="yzSave">Save project</button><label>Open project <input id="yzFile" type="file" accept=".json,application/json"></label><button id="yzOpen">Open file</button><h3>Your assets</h3><div id="yzAssets"></div><details open><summary>Add or edit an asset</summary><label>Asset ID <input id="yzId" value="coin" maxlength="40"></label><label>Asset type <select id="yzRecipe"><option value="coin">Coin</option><option value="tree">Tree</option><option value="crop">Crop</option><option value="crystal">Crystal</option></select></label><label>Color <input id="yzColor" type="color" value="#e6b840"></label><label>Size (pixels) <input id="yzSize" type="number" min="16" max="128" value="64"></label><label>Frame <input id="yzFrames" type="number" min="1" max="16" value="8"></label><label>FPS <input id="yzFps" type="number" min="1" max="30" value="8"></label><button id="yzAdd">Add asset</button><button id="yzReplace" disabled>Save asset changes</button><button id="yzRemove" disabled>Remove selected asset</button></details><h3>Create assets automatically</h3><p id="yzPlan"></p><button id="yzRun" disabled>Create & download all assets</button><button id="yzCancel" disabled>Cancel</button><button id="yzEdit" disabled>Edit in Animation</button><progress id="yzProgress" value="0" max="1" style="width:100%;display:block"></progress><p id="yzMessage" role="status" aria-live="polite">Try the farm example or add your own asset.</p><small>A recipe project saves asset settings, not your pixel edits. Save edited animations separately. Create up to 8 assets at a time. Your game files are not changed.</small>';
+document.querySelector('main').before(panel);
+const q=id=>panel.querySelector('#'+id);
+let project=newProject(),selected=null,working=false,cancel=false;
+function msg(text){q('yzMessage').textContent=text;}
+function readInt(id){return q(id).valueAsNumber;}
+function syncTitle(){project=validateProject({...project,title:q('yzTitle').value});}
+function assetInput(){return {id:q('yzId').value.trim(),recipe:q('yzRecipe').value,color:q('yzColor').value,size:readInt('yzSize'),frames:readInt('yzFrames'),fps:readInt('yzFps')};}
+function choose(asset){selected=asset.id;q('yzId').value=asset.id;q('yzRecipe').value=asset.recipe;q('yzColor').value=asset.color;q('yzSize').value=asset.size;q('yzFrames').value=asset.frames;q('yzFps').value=asset.fps;render();}
+function render(){
+ const list=q('yzAssets');list.replaceChildren();
+ for(const a of project.assets){
+  const button=document.createElement('button');button.type='button';button.textContent=(selected===a.id?'✓ ':'')+a.id+' · '+a.recipe+' · '+a.frames+' frames';button.disabled=working;button.setAttribute('aria-pressed',String(selected===a.id));button.onclick=()=>choose(a);list.append(button);
+ }
+ if(!project.assets.length)list.textContent='No assets yet.';
+ q('yzPlan').textContent=project.assets.length+' assets · '+makePlan(project).length+' steps: create → check → pack.';
+ for(const id of ['yzTitle','yzExample','yzNew','yzSave','yzFile','yzOpen','yzId','yzRecipe','yzColor','yzSize','yzFrames','yzFps','yzAdd','yzReplace','yzRemove','yzRun','yzEdit'])q(id).disabled=working;
+ q('yzAdd').disabled=working||project.assets.length>=LIMITS.assets;
+ for(const id of ['yzReplace','yzRemove','yzEdit'])q(id).disabled=working||!selected;
+ q('yzRun').disabled=working||!project.assets.length;q('yzCancel').disabled=!working;
+}
+function safely(fn){return async()=>{if(working)return;try{await fn();}catch(e){msg('Could not continue: '+e.message);}finally{render();}};}
+function setProject(p){project=validateProject(p);selected=null;q('yzTitle').value=project.title;q('yzProgress').value=0;render();}
+function confirmReplace(){return !project.assets.length||window.confirm('Replace this project? Save your current work first if you want to keep it.');}
+q('yzExample').onclick=safely(()=>{if(confirmReplace()){setProject(exampleProject());msg('The example is ready. Create the assets or design a map next.');}});
+q('yzNew').onclick=safely(()=>{if(confirmReplace()){setProject(newProject());msg('Your new project is ready.');}});
+q('yzAdd').onclick=safely(()=>{syncTitle();const a=assetInput();project=validateProject({...project,assets:[...project.assets,a]});choose(project.assets.at(-1));msg('Asset added.');});
+q('yzReplace').onclick=safely(()=>{syncTitle();const a=assetInput();project=validateProject({...project,assets:project.assets.map(x=>x.id===selected?a:x)});choose(a);msg('Asset settings saved.');});
+q('yzRemove').onclick=safely(()=>{syncTitle();project=validateProject({...project,assets:project.assets.filter(x=>x.id!==selected)});selected=null;msg('Asset removed from this project. Your game files are unchanged.');});
+q('yzSave').onclick=safely(()=>{syncTitle();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),'creator-project.yz.json');msg('Project downloaded. Keep this file to reopen your work.');});
+q('yzOpen').onclick=safely(async()=>{const f=q('yzFile').files[0];if(!f||f.size>LIMITS.projectBytes)throw Error('Choose a recipe project JSON file up to 32 KiB.');working=true;render();let p;try{p=validateProject(JSON.parse(await f.text()));}finally{working=false;}if(confirmReplace()){setProject(p);msg('Project opened.');}});
+function generatedFrames(a){
+ return Array.from({length:a.frames},(_,i)=>{const c=canvas(a.size,a.size),g=c.getContext('2d');g.imageSmoothingEnabled=false;for(const r of recipeFrame(a,i)){g.fillStyle=r.fill;g.fillRect(r.x,r.y,r.w,r.h);}return c;});
+}
+function verifyFrames(a,images){
+ if(images.length!==a.frames)throw Error('Missing frames');
+ for(const c of images){
+  if(c.width!==a.size||c.height!==a.size)throw Error('Invalid frame size');
+  const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let visible=false;
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i]){visible=true;break;}
+  if(!visible)throw Error('Transparent frame');
+ }
+ return images;
+}
+function packAtlas(a,images){
+ const columns=Math.min(8,a.frames),rows=Math.ceil(a.frames/columns),c=canvas(columns*a.size,rows*a.size),g=c.getContext('2d');
+ images.forEach((f,i)=>g.drawImage(f,(i%columns)*a.size,Math.floor(i/columns)*a.size));
+ const meta={schema:1,id:a.id,width:a.size,height:a.size,frames:a.frames,fps:a.fps,source:'procedural',atlas:{file:'atlas.png',columns,rows,order:'row-major'}};
+ return new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve({blob,meta}):reject(Error('PNG encoding failed')),'image/png'));
+}
+const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
+q('yzEdit').onclick=safely(()=>{const a=project.assets.find(a=>a.id===selected);if(!a||busy)throw Error('Wait for the current animation task to finish.');if(frames.length&&!window.confirm('Replace the current animation? Save it first if you want to keep it.'))return;const images=verifyFrames(a,generatedFrames(a));commit(images,'procedural');$('fps').value=a.fps;backupSoon();if(typeof window.yzNavigate==='function')window.yzNavigate('animation');else document.querySelector('main').scrollIntoView({behavior:'smooth'});msg('Asset opened in Animation. Save pixel edits separately.');});
+q('yzRun').onclick=safely(async()=>{
+ syncTitle();working=true;cancel=false;render();
+ const progress=q('yzProgress');progress.max=makePlan(project).length;progress.value=0;
+ try{
+  const result=await runWorkflow(project,{
+   generate:async a=>{await yieldUI();return generatedFrames(a);},
+   validate:async(a,images)=>{await yieldUI();return verifyFrames(a,images);},
+   atlas:async(a,images)=>{await yieldUI();return packAtlas(a,images);}
+  },{cancelled:()=>cancel,onStep:s=>{if(s.status==='done')progress.value++;msg(s.assetId+' — '+s.action+' · '+s.status);}});
+  if(result.status!=='done'||cancel){msg(result.status==='failed'?'Stopped at '+result.assetId+' / '+result.action+'. No ZIP was downloaded.':'Cancelled. Your project is still open.');return;}
+  const entries=[['creator-project.yz.json',new Blob([JSON.stringify(project,null,2)])],['START-HERE.txt',new Blob(['Every asset folder contains atlas.png and metadata.json. Import manually into your game. Reopen creator-project.yz.json in Project Studio to regenerate recipes. No engine files are changed.\n'])]];
+  for(const item of result.completed){entries.push([item.assetId+'/atlas.png',item.output.blob],[item.assetId+'/metadata.json',new Blob([JSON.stringify(item.output.meta,null,2)])]);}
+  msg('Packing your files…');await yieldUI();if(cancel){msg('Cancelled. No ZIP was downloaded.');return;}
+  const bundle=await zipStore(entries);if(cancel){msg('Cancelled. No ZIP was downloaded.');return;}download(bundle,'YZ-project-assets.zip');msg('Done: '+result.completed.length+' assets checked and packed in one ZIP.');
+ }finally{working=false;render();}
+});
+q('yzCancel').onclick=()=>{cancel=true;msg('Finishing the current step before cancelling…');};
+render();
+
+// Small no-code collect/explore template sharing the recipe project.
+const worldBox=document.createElement('div');
+worldBox.innerHTML='<h3>World & game</h3><p>Click tiles to build a small game world. Trees block movement; other objects can be collected.</p><button id="yzMapNew">Create empty map</button><button id="yzMapSample">Try an example map</button><label>Map tool <select id="yzMapTool"><option value="place">Place object</option><option value="erase">Erase object</option><option value="start">Set player start</option></select></label><label>Object to place <select id="yzMapAsset"></select></label><p id="yzMapReport" role="status"></p><div id="yzMapGrid" style="display:grid;gap:3px;max-width:520px"></div><button id="yzGamePlay">Play test</button><button id="yzGameExport">Download playable game</button><canvas id="yzGameCanvas" tabindex="0" hidden aria-label="Game preview" style="width:min(100%,480px);height:auto;aspect-ratio:auto;object-fit:contain"></canvas><p id="yzGameStatus" role="status"></p><div id="yzGameControls" hidden><button data-move="up">↑ Up</button><button data-move="left">← Left</button><button data-move="down">↓ Down</button><button data-move="right">→ Right</button></div><small>The downloaded HTML game works offline. This template supports collecting and exploring; custom rules, quests, physics and engine scene export are not available yet.</small>';
+panel.append(worldBox);
+const wq=id=>worldBox.querySelector('#'+id);
+let game=null;
+function gameRefresh(){
+ if(!game)return;
+ drawGame(wq('yzGameCanvas'),project,game);
+ wq('yzGameStatus').textContent=game.won?'You collected every item!':'Collected: '+game.collected+' / '+game.total+(game.total===0?' · Explore mode':'');
+}
+function resetPreview(){
+ game=null;wq('yzGameCanvas').hidden=true;wq('yzGameControls').hidden=true;wq('yzGameStatus').textContent='';
+}
+const priorRender=render;
+render=function(){
+ priorRender();
+ const select=wq('yzMapAsset'),old=select.value;select.replaceChildren();
+ for(const asset of project.assets){const opt=document.createElement('option');opt.value=asset.id;opt.textContent=asset.id;select.append(opt);}
+ if(project.assets.some(a=>a.id===old))select.value=old;
+ const grid=wq('yzMapGrid');grid.replaceChildren();
+ if(project.world){
+  grid.style.gridTemplateColumns='repeat('+project.world.width+',minmax(0,1fr))';
+  project.world.tiles.forEach((id,i)=>{
+   const b=document.createElement('button');b.type='button';b.style.cssText='margin:0;padding:4px;min-height:40px;min-width:0;overflow:hidden;text-overflow:ellipsis;background:'+(i===project.world.start?'#ffc775':id?'#8de0b1':'#354650')+';color:'+(id||i===project.world.start?'#10251d':'#edf3f6');
+   b.textContent=i===project.world.start?'P':id||'·';b.title='Tile '+i+': '+(i===project.world.start?'Player':id||'Empty');b.setAttribute('aria-label',b.title);b.disabled=working;b.onclick=safely(()=>{syncTitle();project=setTile(project,i,wq('yzMapTool').value,select.value);resetPreview();msg('Map updated.');});grid.append(b);
+  });
+ }else grid.textContent='No map yet.';
+ for(const id of ['yzMapNew','yzMapSample','yzMapTool','yzMapAsset','yzGamePlay','yzGameExport'])wq(id).disabled=working;
+ const report=project.world?analyzeWorld(project):null;
+ wq('yzMapReport').textContent=report?(report.completable?'All items can be reached: '+report.collectibles+' items.':'Some items are blocked. Clear a path to tiles '+report.unreachable.join(', ')+'.'):'Create a map to check whether every item can be reached.';
+ wq('yzGamePlay').disabled=working||!project.world;wq('yzGameExport').disabled=working||!report?.completable;
+};
+const priorSetProject=setProject;setProject=function(p){resetPreview();priorSetProject(p);};
+for(const id of ['yzAdd','yzReplace','yzRemove']){const handler=q(id).onclick;q(id).onclick=async()=>{if(working)return;resetPreview();await handler();};}
+function canReplaceMap(){return !project.world||window.confirm('Replace the current map?');}
+wq('yzMapNew').onclick=safely(()=>{syncTitle();if(canReplaceMap()){project=validateProject({...project,world:makeWorld()});resetPreview();msg('Empty map created.');}});
+wq('yzMapSample').onclick=safely(()=>{
+ syncTitle();if(!project.assets.length)throw Error('Add an asset or try the farm example first.');
+ if(!canReplaceMap())return;
+ project=sampleWorld(project);resetPreview();msg('Example map created. Play test it or download the game.');
+});
+wq('yzGamePlay').onclick=safely(()=>{syncTitle();game=newGame(project);wq('yzGameCanvas').hidden=false;wq('yzGameControls').hidden=false;gameRefresh();});
+for(const b of wq('yzGameControls').querySelectorAll('button'))b.onclick=()=>{if(working||!game)return;try{game=movePlayer(project,game,b.dataset.move);gameRefresh();}catch(e){msg('Play test stopped: '+e.message);resetPreview();}};
+wq('yzGameCanvas').addEventListener('keydown',e=>{if(working||!game)return;const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(d){e.preventDefault();game=movePlayer(project,game,d);gameRefresh();}});
+wq('yzGameExport').onclick=safely(()=>{
+ syncTitle();const p=validateProject(project);if(!p.world)throw Error('Create a map first.');
+ const html=buildGameHtml(p);
+ download(new Blob([html],{type:'text/html'}),'YZ-playable-game.html');msg('Game downloaded. Open the HTML file in your browser to play offline.');
+});
+render();
+
+})();
+</script>
+
+<script>
+(()=>{'use strict';
+// Pure bounded pixel tools. No I/O, network or arbitrary project code.
+function pixelLine(x0,y0,x1,y1,width,height){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>128||height>128||![x0,y0,x1,y1].every(Number.isInteger)||x0<0||x1<0||y0<0||y1<0||x0>=width||x1>=width||y0>=height||y1>=height)throw Error('Pixel coordinates outside editor');
+ const points=[],dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let err=dx+dy;
+ while(true){points.push([x0,y0]);if(x0===x1&&y0===y1)break;const e=2*err;if(e>=dy){err+=dy;x0+=sx;}if(e<=dx){err+=dx;y0+=sy;}}
+ return points;
+}
+function brushPixels(x,y,size,width,height){
+ pixelLine(x,y,x,y,width,height);
+ if(!Number.isInteger(size)||size<1||size>5)throw Error('Invalid brush size');
+ const cells=[],offset=Math.floor(size/2);
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){const px=x+i-offset,py=y+j-offset;if(px>=0&&py>=0&&px<width&&py<height)cells.push([px,py]);}
+ return cells;
+}
+function hasVisiblePixels(rgba){
+ if(!rgba||rgba.length%4!==0)return false;
+ for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)return true;
+ return false;
+}
+function draftMatches(original,index,frames,position){return Number.isInteger(index)&&index===position&&frames[index]===original;}
+
+const panel=document.createElement('section');panel.id='pixel-studio';panel.style.margin='16px 0';
+panel.innerHTML='<h2>Pixel editor</h2><p>Draw or erase pixels in the selected animation frame. Your original frame stays unchanged until you apply the draft.</p><button id="pxOpen" disabled>Edit selected frame</button><p id="pxMessage" role="status" aria-live="polite">Create or import an animation first. The editor supports frames up to 128 × 128 pixels.</p><div id="pxTools" hidden><label>Tool <select id="pxTool"><option value="pencil">Pencil</option><option value="eraser">Eraser</option></select></label><label>Color <input id="pxColor" type="color" value="#ffc775"></label><label>Brush size <select id="pxBrush"><option value="1">1 pixels</option><option value="2">2 pixels</option><option value="3">3 pixels</option><option value="5">5 pixels</option></select></label><label><input id="pxOnion" type="checkbox"> Onion skin (show the previous frame)</label><canvas id="pxCanvas" tabindex="0" aria-label="Pixel editor. Arrow keys move the cursor; Space draws." style="width:min(100%,384px);height:auto;aspect-ratio:auto;touch-action:none;box-sizing:content-box;border:0;outline:1px solid #617480"></canvas><p><small>Draw with a mouse or touch. For keyboard drawing, focus the canvas, move with the arrow keys, then press Space.</small></p><button id="pxClear">Clear draft</button><button id="pxApply">Apply changes</button><button id="pxDiscard">Discard draft</button></div>';
+document.querySelector('main').after(panel);
+const el=id=>panel.querySelector('#'+id),surface=el('pxCanvas');
+let draft=null,original=null,previous=null,index=-1,cursor=[0,0],pointer=null,last=null;
+const message=s=>{el('pxMessage').textContent=s;};
+function refresh(){
+ if(!draft)return;
+ const g=surface.getContext('2d');if(surface.width!==draft.width||surface.height!==draft.height){surface.width=draft.width;surface.height=draft.height;}
+ g.clearRect(0,0,surface.width,surface.height);g.imageSmoothingEnabled=false;
+ if(el('pxOnion').checked&&previous){g.globalAlpha=.25;g.drawImage(previous,0,0);g.globalAlpha=1;}
+ g.drawImage(draft,0,0);
+}
+function closeDraft(){draft=null;original=null;previous=null;index=-1;pointer=null;last=null;el('pxTools').hidden=true;controls();}
+const previousControls=controls;controls=function(){previousControls();const f=frames[pos];el('pxOpen').disabled=busy||!f||f.width>128||f.height>128;el('pxApply').disabled=busy||!draft||!draftMatches(original,index,frames,pos);};
+el('pxOpen').onclick=()=>{if(busy||!frames.length)return;const f=frames[pos];if(f.width>128||f.height>128){message('Choose a frame no larger than 128 × 128 pixels.');return;}if(draft&&!window.confirm('Replace your unapplied draft?'))return;stop();original=f;index=pos;previous=pos>0?frames[pos-1]:null;draft=canvas(f.width,f.height);draft.getContext('2d').drawImage(f,0,0);cursor=[0,0];pointer=null;last=null;el('pxTools').hidden=false;refresh();controls();message('Editing frame '+(index+1)+'. The previous-frame overlay will not appear in exports.');};
+function point(e){const r=surface.getBoundingClientRect();if(!r.width||!r.height)return null;return [Math.max(0,Math.min(draft.width-1,Math.floor((e.clientX-r.left)*draft.width/r.width))),Math.max(0,Math.min(draft.height-1,Math.floor((e.clientY-r.top)*draft.height/r.height)))];}
+function paint(from,to){if(!draft)return;const g=draft.getContext('2d');g.fillStyle=el('pxColor').value;const erase=el('pxTool').value==='eraser',size=Number(el('pxBrush').value);for(const [x,y] of pixelLine(...from,...to,draft.width,draft.height))for(const [px,py] of brushPixels(x,y,size,draft.width,draft.height)){if(erase)g.clearRect(px,py,1,1);else{g.clearRect(px,py,1,1);g.fillRect(px,py,1,1);}}cursor=to;refresh();}
+surface.addEventListener('pointerdown',e=>{if(!draft||pointer!==null||e.button!==0)return;const p=point(e);if(!p)return;e.preventDefault();surface.focus();pointer=e.pointerId;last=p;surface.setPointerCapture(pointer);paint(p,p);});
+surface.addEventListener('pointermove',e=>{if(pointer!==e.pointerId||!draft)return;const p=point(e);if(p){paint(last,p);last=p;}});
+function endStroke(e){if(pointer===e.pointerId){pointer=null;last=null;}}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(type,endStroke);
+surface.addEventListener('keydown',e=>{if(!draft)return;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();cursor=[Math.max(0,Math.min(draft.width-1,cursor[0]+d[0])),Math.max(0,Math.min(draft.height-1,cursor[1]+d[1]))];message('Cursor: '+cursor.join(', '));}else if(e.key===' '){e.preventDefault();paint(cursor,cursor);message('Pixel edited: '+cursor.join(', '));}});
+el('pxOnion').onchange=refresh;
+el('pxClear').onclick=()=>{if(draft){draft.getContext('2d').clearRect(0,0,draft.width,draft.height);refresh();message('Draft cleared. Draw at least one pixel before applying.');}};
+el('pxDiscard').onclick=()=>{closeDraft();message('Draft discarded. Your original frame is unchanged.');};
+el('pxApply').onclick=()=>{if(busy||!draft)return;if(!draftMatches(original,index,frames,pos)){message('The selected frame has changed. Return to the original frame or start a new draft.');return;}const pixels=draft.getContext('2d').getImageData(0,0,draft.width,draft.height).data;if(!hasVisiblePixels(pixels)){message('Draw at least one visible pixel before applying. Empty frames are not supported.');return;}stop();remember();frames[index]=draft;source='edited';closeDraft();show();backupSoon();status('Frame updated. Use Undo to reverse the change.');message('Changes applied. Save your animation to keep them.');};
+controls();
+
+})();
+</script>
+<script>
+(()=>{'use strict';
+const WORKSPACES=[
+ {id:'start',label:'Home',panels:['welcome','sprite-lab','animation-history'],help:'Create a sample animation or start a game project.'},
+ {id:'project',label:'Project & assets',panels:['creator-project'],help:'Choose assets, customize them and make sprite sheets.'},
+ {id:'world',label:'World & game',panels:['world-workspace'],help:'Arrange objects, check your map and play your game.'},
+ {id:'animation',label:'Animation',panels:['sprite-lab','animation-history'],help:'Create, import, preview and save animation frames.'},
+ {id:'pixel',label:'Pixel editor',panels:['sprite-lab','pixel-studio','animation-history'],help:'Select a frame, draw your changes and save the animation.'},
+ {id:'export',label:'Export',panels:['sprite-lab','engine-export'],help:'Download your animation or files for a game engine.'},
+ {id:'settings',label:'AI & settings',panels:['engine-export','provider-catalog'],help:'Explore optional tools and adjust device recommendations.'}
+];
+const ALL_PANELS=[...new Set(WORKSPACES.flatMap(w=>w.panels))];
+WORKSPACES.push({id:'all',label:'All tools',panels:ALL_PANELS,help:'Browse all available tools in one view.'});
+function workspaceFor(id){return WORKSPACES.find(w=>w.id===id)||WORKSPACES[0];}
+
+// Focused workspaces preserve state while reducing visual clutter.
+const main=document.querySelector('main');main.id='sprite-lab';
+const engine=document.querySelector('#exportEngine')?.closest('section');if(engine)engine.id='engine-export';
+const world=document.querySelector('#yzMapNew')?.parentElement,project=document.getElementById('creator-project');
+if(world&&project){world.id='world-studio';const section=document.createElement('section');section.id='world-workspace';section.append(world);project.after(section);}
+const welcome=document.getElementById('welcome');
+const history=document.createElement('section');history.id='animation-history';
+const historyTitle=document.createElement('h2');historyTitle.textContent='Animation history & recovery';history.append(historyTitle);
+if(welcome){const help=welcome.querySelector('details');while(help?.nextSibling)history.append(help.nextSibling);main.after(history);}
+const header=document.querySelector('header');
+header.innerHTML='<div class="yz-brand"><span class="yz-mark" aria-hidden="true">YZ</span><div><div class="yz-eyebrow">CREATOR STUDIO</div><h1>Make your own game.</h1><p>Build assets, animate them and turn ideas into playable projects.</p></div></div><span class="yz-badge">Offline preview</span>';
+document.title='YZ Creator Studio';
+const nav=document.createElement('nav');nav.id='workspace-nav';nav.setAttribute('aria-label','Workspaces');
+const explanation=document.createElement('p');explanation.id='workspace-description';explanation.setAttribute('role','status');
+const buttons=new Map(),routeBox=document.createElement('div');routeBox.className='yz-route-box';routeBox.append(nav,explanation);header.after(routeBox);
+function navigate(id,{scroll=true}={}){
+ const r=workspaceFor(id);
+ for(const panel of ALL_PANELS){const e=document.getElementById(panel);if(e)e.hidden=!r.panels.includes(panel);}
+ for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(key===r.id));
+ explanation.textContent=r.help;
+ if(scroll){const target=document.getElementById(r.id==='pixel'?'pixel-studio':r.id==='export'?'engine-export':r.panels[0]);target?.scrollIntoView({block:'start',behavior:'auto'});}
+ return r.id;
+}
+for(const {id,label} of WORKSPACES){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.workspace=id;b.setAttribute('aria-pressed','false');b.onclick=()=>navigate(id);buttons.set(id,b);nav.append(b);}
+window.yzNavigate=navigate;
+const intro=document.createElement('div');intro.className='yz-next';
+intro.innerHTML='<div><h3>Build a small game</h3><p>Start with ready-made assets, then design a map and play it.</p><button type="button" id="startGame">Create a project</button></div><div><h3>Make art and animation</h3><p>Use your own images, or start with the sample above.</p><button type="button" id="startArt">Open animation tools</button></div>';
+welcome?.append(intro);
+intro.querySelector('#startGame').onclick=()=>navigate('project');intro.querySelector('#startArt').onclick=()=>navigate('animation');
+if(project){const b=document.createElement('button');b.id='nextWorld';b.type='button';b.textContent='Open world editor';b.onclick=()=>navigate('world');project.append(b);}
+if(world){const b=document.createElement('button');b.id='backAssets';b.type='button';b.textContent='Back to project assets';b.onclick=()=>navigate('project');world.prepend(b);}
+const style=document.createElement('style');
+style.textContent=':root{--surface:#192934;--line:#3e5360;--accent:#8de0b1;--muted:#bdcbd3}body{max-width:1180px}header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:8px 0 18px}.yz-brand{display:flex;gap:14px;align-items:center}.yz-mark{display:grid;place-items:center;flex:0 0 54px;height:54px;border-radius:14px;background:var(--accent);color:#10251d;font-weight:800;font-size:1.2rem}.yz-eyebrow{font-size:.72rem;letter-spacing:.14em;font-weight:700;color:var(--accent)}header h1{font-size:clamp(1.65rem,4vw,2.5rem);line-height:1.16;margin:3px 0}header p{margin:5px 0}.yz-badge{font-size:.8rem;border:1px solid var(--line);padding:7px 10px;border-radius:999px;white-space:nowrap;color:var(--muted)}.yz-route-box{position:sticky;top:0;z-index:10;background:#101820;padding:8px 0 6px;margin-bottom:18px;border-bottom:1px solid var(--line)}#workspace-nav{display:flex;gap:6px;flex-wrap:wrap}#workspace-nav button{min-height:44px;margin:0;padding:9px 13px;background:#263942;color:#e8edf2;border:1px solid var(--line);font-size:.9rem}#workspace-nav button[aria-pressed=true]{background:var(--accent);color:#10251d;border-color:var(--accent)}#workspace-description{font-size:.9rem;margin:8px 0}section{border-color:var(--line);background:var(--surface);padding:clamp(14px,2.2vw,24px)}section h2{font-size:1.35rem;margin-top:0}section h3{font-size:1.07rem}#animation-history,#world-workspace{margin:16px 0}#welcome,#creator-project,#world-workspace,#sprite-lab,#pixel-studio,#engine-export,#provider-catalog,#animation-history{scroll-margin-top:155px}input[type=text],input:not([type]),input[type=search]{background:#101820;border:1px solid #617480;border-radius:8px;padding:10px;width:100%;color:inherit}select,input[type=number]{min-height:44px}button{border-radius:8px}button:disabled{opacity:.55}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffc775;outline-offset:2px}.yz-next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.yz-next>div{background:#101820;border:1px solid var(--line);padding:14px;border-radius:10px}.yz-next h3{margin:0}.yz-next p{margin:8px 0}#yzAssets button{background:#263942;color:#e8edf2;border:1px solid var(--line)}#yzAssets button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}#yzRun,#yzGameExport,#pxApply,#engineZip{background:#8de0b1;color:#10251d}#yzCancel,#pxDiscard,#yzRemove,#clearBackup,#backAssets{background:#293b46;color:#e8edf2;border:1px solid var(--line)}#yzMessage,#pxMessage,#status,#yzMapReport,#yzGameStatus{overflow-wrap:anywhere}#yzMapGrid{overflow-x:auto;grid-auto-rows:minmax(40px,auto)}@media(max-width:660px){header{flex-wrap:wrap}.yz-mark{flex-basis:44px;height:44px}.yz-badge{margin-left:58px}.yz-route-box{position:static}#workspace-nav button{padding:8px;font-size:.85rem}.yz-next{grid-template-columns:1fr}#welcome,#creator-project,#world-workspace,#sprite-lab,#pixel-studio,#engine-export,#provider-catalog,#animation-history{scroll-margin-top:12px}}';
+document.head.append(style);
+navigate('start',{scroll:false});
+
+})();
+</script>
+<script>
+(()=>{'use strict';
+const checks=[['home','Create, play and download a sample'],['assets','Create and download project assets'],['world','Build a map and play test'],['pixel','Edit a frame and undo/redo'],['save','Save and reopen your work'],['export','Download engine files'],['installer','Install into a separate game folder'],['usability','Complete the tasks without help']];
+const panel=document.createElement('section');panel.id='yz-diagnostics';panel.hidden=true;
+panel.innerHTML='<h2>Help & diagnostics</h2><p>Check your browser, record your test results and download a report to share with the maintainer. Your project, images, file paths and credentials are not included.</p><button id="diagRun">Run quick checks</button><p id="diagStatus" role="status">Ready to check.</p><div id="diagResults"></div><h3>Your test session</h3><p>Try the tasks in Studio. Return here to mark the results. Not tested is the default.</p><div id="diagManual"></div><label>What went wrong? (optional)<textarea id="diagNotes" maxlength="2000" rows="4" style="width:100%;font:inherit" placeholder="Describe the step and what happened. Do not include personal information or API keys."></textarea></label><label><input id="diagIncludeNotes" type="checkbox"> Include my notes in the report</label><button id="diagExport">Download test report (JSON)</button><p><small>Nothing is sent automatically. Quick checks use temporary data and do not change your work. They do not verify live AI, game engines, GPU or installation.</small></p>';
+document.body.append(panel);
+const get=id=>panel.querySelector('#'+id), manual=get('diagManual');
+for(const [id,label] of checks){const l=document.createElement('label');l.textContent=label+' ';const s=document.createElement('select');s.dataset.check=id;for(const [value,name] of [['NOT_TESTED','Not tested'],['PASS','Passed'],['FAIL','Failed'],['BLOCKED','Blocked']]){const o=document.createElement('option');o.value=value;o.textContent=name;s.append(o);}l.append(s);manual.append(l);}
+const nav=document.getElementById('workspace-nav');const b=document.createElement('button');b.type='button';b.textContent='Diagnostics';b.dataset.workspace='diagnostics';b.setAttribute('aria-pressed','false');nav.append(b);
+const prior=window.yzNavigate;const panels=['welcome','creator-project','world-workspace','sprite-lab','pixel-studio','engine-export','provider-catalog','animation-history'];
+function open(){for(const id of panels){const e=document.getElementById(id);if(e)e.hidden=true;}for(const btn of nav.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn===b));panel.hidden=false;document.getElementById('workspace-description').textContent='Check browser compatibility and share a test report.';panel.scrollIntoView({block:'start'});}
+b.onclick=open;for(const other of nav.querySelectorAll('button'))if(other!==b)other.addEventListener('click',()=>{panel.hidden=true;});window.yzNavigate=(id,opts)=>{if(id==='diagnostics')return open();panel.hidden=true;return prior(id,opts);};
+let results=[],running=false;let errors=0,rejections=0;
+window.addEventListener('error',()=>{errors++;});window.addEventListener('unhandledrejection',()=>{rejections++;});
+function capabilities(){return {canvas2d:!!document.createElement('canvas').getContext('2d'),filePicker:typeof window.showDirectoryPicker==='function',imageBitmap:typeof createImageBitmap==='function',hardwareThreads:navigator.hardwareConcurrency??null,reportedMemoryGiB:navigator.deviceMemory??null,viewport:{width:innerWidth,height:innerHeight},secureContext:isSecureContext,onlineHint:navigator.onLine};}
+async function run(){if(running)return;running=true;get('diagRun').disabled=true;get('diagStatus').textContent='Checking…';results=[];const list=get('diagResults');list.replaceChildren();
+async function check(name,fn){const start=performance.now();let result;try{result=await fn()?'PASS':'FAIL';}catch{result='FAIL';}const row={name,status:result,elapsedMs:Math.round(performance.now()-start)};results.push(row);const p=document.createElement('p');p.textContent=name+': '+result;list.append(p);}
+try{await check('Workspace controls',()=>panels.every(id=>document.getElementById(id))&&document.querySelector('#quickStart'));await check('Canvas drawing and PNG encoding',async()=>{const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');g.fillStyle='#ff0000';g.fillRect(0,0,1,1);const pixel=g.getImageData(0,0,1,1).data;const png=await new Promise(r=>c.toBlob(r,'image/png'));return pixel[0]===255&&pixel[3]===255&&png?.type==='image/png';});await check('ZIP writer and CRC32',async()=>{const payload=new TextEncoder().encode('123456789');const z=await zipStore([['test.txt',new Blob([payload])]]);const v=new DataView(await z.arrayBuffer());return crc32(payload)===0xcbf43926&&v.getUint32(0,true)===0x04034b50&&v.getUint32(v.byteLength-22,true)===0x06054b50&&v.getUint32(14,true)===0xcbf43926;});await check('Animation controls present',()=>['play','pause','save','restore','undo','redo','pxApply','engineZip'].every(id=>document.getElementById(id)));await check('Project controls present',()=>['yzRun','yzSave','yzOpen','yzGamePlay','yzGameExport'].every(id=>document.getElementById(id)));await check('Viewport fits',()=>document.documentElement.scrollWidth<=innerWidth);get('diagStatus').textContent=results.filter(x=>x.status==='PASS').length+' of '+results.length+' quick checks passed. Complete the manual tests separately.';}finally{running=false;get('diagRun').disabled=false;}}
+get('diagRun').onclick=run;
+get('diagExport').onclick=()=>{const report={format:'yz-diagnostics',version:1,studioBuild:'0.0.8-dev-diagnostics-local',testedAt:new Date().toISOString(),browser:{userAgent:navigator.userAgent},capabilities:capabilities(),quickChecks:results,manualChecks:[...manual.querySelectorAll('select')].map(s=>({id:s.dataset.check,status:s.value})),errorsObservedSincePanelLoaded:{uncaught:errors,unhandledRejections:rejections},notes:get('diagIncludeNotes').checked?get('diagNotes').value:undefined,limitations:['No automatic transmission','Quick checks are not full end-to-end tests','Browser capability data is approximate','No network monitoring or live AI, GPU or engine verification']};download(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'YZ-diagnostic-report.json');get('diagStatus').textContent='Report downloaded. Review it before sharing.';};
+})();
+
+</script>
+</html>
