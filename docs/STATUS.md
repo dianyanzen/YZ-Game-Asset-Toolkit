@@ -20,3 +20,6 @@
 - Private local npm package / CLI initialization pilot exists. No registry publication.
 - Visual installer: standalone HTML, folder choice, read-only hints, explicit install, fallback Studio download. 9/9 simulated-handle checks PASS in V8; actual browser picker/filesystem and Windows usability NOT RUN. See docs/PROJECT_INTEGRATION.md.
 - Next: real browser test on ordinary Windows laptop, generated installer drift check, rollback/update design, first verified engine adapter. License and release gates remain open.
+
+## P0–P2 active workstream
+See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and [execution handoff](P0_P2_EXECUTION_ORDER.md) for next gates. Latest tested implementation slice 0d10a5ff: 80 pure JS checks on committed modules, 6 local Python/Node test methods on selected files (some synthetic/mock); new visual panel syntax and installer parity pass. GitHub CI FAILED before visible job steps; logs unavailable. Physical Windows, engine, GPU, Rust and live API tests remain open. No release or merge authorization.
