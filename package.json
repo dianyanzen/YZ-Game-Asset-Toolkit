@@ -19,7 +19,8 @@
     "adapters",
     "skills",
     "setup",
-    "packaging"
+    "packaging",
+    "workflows"
   ],
   "exports": {
     "./providers/catalog": "./providers/catalog.mjs",
@@ -27,7 +28,8 @@
     "./adapters/sprite": "./adapters/sprite.mjs",
     "./setup/profile": "./setup/profile.mjs",
     "./providers/text": "./providers/text.mjs",
-    "./setup/compute": "./setup/compute.mjs"
+    "./setup/compute": "./setup/compute.mjs",
+    "./workflows/project": "./workflows/project.mjs"
   },
   "scripts": {
     "test:integration": "node --test tests/project_integration.test.mjs",
@@ -38,6 +40,7 @@
     "test:text": "node tests/text_adapters.test.mjs",
     "test:lifecycle": "node --test tests/lifecycle.test.mjs",
     "test:compute": "node tests/compute.test.mjs",
-    "test": "node tests/provider_policy.test.mjs && node tests/provider_view.test.mjs && npm run test:integration && npm run test:installer && npm run test:adapters && npm run test:setup && npm run test:text && npm run test:lifecycle && npm run test:compute"
+    "test": "node tests/provider_policy.test.mjs && node tests/provider_view.test.mjs && npm run test:integration && npm run test:installer && npm run test:adapters && npm run test:setup && npm run test:text && npm run test:lifecycle && npm run test:compute && npm run test:workflow",
+    "test:workflow": "node tests/workflow.test.mjs"
   }
 }
