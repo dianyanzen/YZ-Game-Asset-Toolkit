@@ -28,3 +28,5 @@ See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and 
 - New project/workflow module: 19/19 pure checks PASS; original recipes coin, tree, crop, crystal.
 - Visual project workspace supports manual recipe CRUD, save/open, batch generate/validate/atlas ZIP, progress and cancel, optional transfer to Sprite Lab. Syntax/installer parity PASS. Browser and real output tests pending.
 - Next: actual browser regression, shared asset catalog, visual workflow graph, pixel editor, world/game template. Earlier P0–P2 CI and real hardware blockers remain open.
+
+- World Studio: optional recipe-linked map, tile placement/erase/start, local preview and standalone collect/explore game HTML export. 17/17 pure V8 checks PASS; browser runtime not yet tested. No engine or GPU claims. v0.0.6-dev.

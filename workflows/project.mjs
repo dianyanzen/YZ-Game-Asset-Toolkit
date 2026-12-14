@@ -8,7 +8,9 @@ function validateProject(input){
   seen.add(a.id);
   return {id:a.id,recipe:a.recipe,size:a.size,frames:a.frames,fps:a.fps,color:a.color.toLowerCase()};
  });
- return {format:'yz-creator-project',version:1,title:input.title.trim(),assets};
+ const p={format:'yz-creator-project',version:1,title:input.title.trim(),assets};
+ if(input.world!==undefined&&input.world!==null)p.world=validateWorld(input.world,assets);
+ return p;
 }
 function newProject(title='My dream game'){
  return validateProject({format:'yz-creator-project',version:1,title,assets:[]});
@@ -66,4 +68,61 @@ async function runWorkflow(project,handlers,{cancelled=()=>false,onStep=()=>{}}=
  return {status:'done',completed};
 }
 
-export {RECIPES,LIMITS,validateProject,newProject,exampleProject,makePlan,recipeFrame,runWorkflow};
+
+function validateWorld(world,assets){
+ if(!world||!Number.isInteger(world.width)||!Number.isInteger(world.height)||world.width<4||world.width>16||world.height<4||world.height>12||!Array.isArray(world.tiles)||world.tiles.length!==world.width*world.height||!Number.isInteger(world.start)||world.start<0||world.start>=world.tiles.length)throw Error('Invalid world layout');
+ const ids=new Set(assets.map(a=>a.id));
+ const tiles=world.tiles.map(id=>{if(id!==null&&(typeof id!=='string'||!ids.has(id)))throw Error('Map references a missing asset; erase those tiles before removing or renaming its recipe');return id;});
+ if(tiles[world.start]!==null)throw Error('Player start must be empty');
+ return {width:world.width,height:world.height,start:world.start,tiles};
+}
+function makeWorld(width=8,height=6){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<4||width>16||height<4||height>12)throw Error('Invalid map size');
+ return {width,height,start:0,tiles:Array(width*height).fill(null)};
+}
+function setTile(project,index,tool,assetId=null){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ const w=p.world;if(!Number.isInteger(index)||index<0||index>=w.tiles.length)throw Error('Invalid tile');
+ if(tool==='start'){if(w.tiles[index]!==null)throw Error('Erase this tile first');w.start=index;}
+ else if(tool==='erase')w.tiles[index]=null;
+ else if(tool==='place'){
+  if(index===w.start)throw Error('Move player start first');
+  if(!p.assets.some(a=>a.id===assetId))throw Error('Choose an asset');
+  w.tiles[index]=assetId;
+ }else throw Error('Unknown map tool');
+ return validateProject(p);
+}
+function newGame(project){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ const collectibles=p.world.tiles.filter(id=>id!==null&&p.assets.find(a=>a.id===id).recipe!=='tree').length;
+ return {position:p.world.start,tiles:p.world.tiles.slice(),collected:0,total:collectibles,won:false};
+}
+function movePlayer(project,state,direction){
+ const p=validateProject(project),w=p.world;if(!w||!state||!Array.isArray(state.tiles)||state.tiles.length!==w.tiles.length||!Number.isInteger(state.position)||state.position<0||state.position>=w.tiles.length)throw Error('Invalid game state');
+ const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+ if(!Object.hasOwn(d,direction))throw Error('Invalid direction');
+ if(state.won)return state;
+ const x=state.position%w.width+d[direction][0],y=Math.floor(state.position/w.width)+d[direction][1];
+ if(x<0||y<0||x>=w.width||y>=w.height)return state;
+ const index=y*w.width+x,id=state.tiles[index],asset=p.assets.find(a=>a.id===id);
+ if(id!==null&&!asset)throw Error('Unknown game tile');
+ if(asset?.recipe==='tree')return state;
+ const tiles=state.tiles.slice();let collected=state.collected;
+ if(asset){tiles[index]=null;collected++;}
+ return {position:index,tiles,collected,total:state.total,won:state.total>0&&collected===state.total};
+}
+function drawGame(canvas,project,state){
+ const p=validateProject(project),w=p.world,cell=40;
+ canvas.width=w.width*cell;canvas.height=w.height*cell;
+ const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+ for(let i=0;i<w.tiles.length;i++){
+  const x=(i%w.width)*cell,y=Math.floor(i/w.width)*cell;
+  g.fillStyle=(i%w.width+Math.floor(i/w.width))%2?'#759d59':'#83ac64';g.fillRect(x,y,cell,cell);
+  const id=state.tiles[i],a=p.assets.find(a=>a.id===id);
+  if(a)for(const r of recipeFrame(a,0)){g.fillStyle=r.fill;g.fillRect(x+Math.round(r.x*cell/a.size),y+Math.round(r.y*cell/a.size),Math.max(1,Math.round(r.w*cell/a.size)),Math.max(1,Math.round(r.h*cell/a.size)));}
+  if(state.position===i){g.fillStyle='#203a67';g.fillRect(x+12,y+15,16,20);g.fillStyle='#f4cf95';g.fillRect(x+14,y+7,12,12);g.fillStyle='#f3f2dd';g.fillRect(x+16,y+23,8,3);}
+ }
+}
+
+
+export {RECIPES,LIMITS,validateProject,newProject,exampleProject,makePlan,recipeFrame,runWorkflow,validateWorld,makeWorld,setTile,newGame,movePlayer,drawGame};
