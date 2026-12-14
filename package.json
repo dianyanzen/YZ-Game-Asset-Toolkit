@@ -40,8 +40,9 @@
     "test:text": "node tests/text_adapters.test.mjs",
     "test:lifecycle": "node --test tests/lifecycle.test.mjs",
     "test:compute": "node tests/compute.test.mjs",
-    "test": "node tests/provider_policy.test.mjs && node tests/provider_view.test.mjs && npm run test:integration && npm run test:installer && npm run test:adapters && npm run test:setup && npm run test:text && npm run test:lifecycle && npm run test:compute && npm run test:workflow && npm run test:world",
+    "test": "node tests/provider_policy.test.mjs && node tests/provider_view.test.mjs && npm run test:integration && npm run test:installer && npm run test:adapters && npm run test:setup && npm run test:text && npm run test:lifecycle && npm run test:compute && npm run test:workflow && npm run test:world && npm run test:game",
     "test:workflow": "node tests/workflow.test.mjs",
-    "test:world": "node tests/world.test.mjs"
+    "test:world": "node tests/world.test.mjs",
+    "test:game": "node tests/game_export.test.mjs"
   }
 }

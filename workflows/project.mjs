@@ -125,4 +125,36 @@ function drawGame(canvas,project,state){
 }
 
 
-export {RECIPES,LIMITS,validateProject,newProject,exampleProject,makePlan,recipeFrame,runWorkflow,validateWorld,makeWorld,setTile,newGame,movePlayer,drawGame};
+function analyzeWorld(project){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ const w=p.world,assets=new Map(p.assets.map(a=>[a.id,a])),visited=new Set([w.start]),queue=[w.start];
+ for(let i=0;i<queue.length;i++){
+  const pos=queue[i],x=pos%w.width,y=Math.floor(pos/w.width);
+  for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
+   const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w.width||ny>=w.height)continue;
+   const index=ny*w.width+nx;
+   if(!visited.has(index)&&assets.get(w.tiles[index])?.recipe!=='tree'){visited.add(index);queue.push(index);}
+  }
+ }
+ const items=w.tiles.map((id,index)=>({id,index})).filter(x=>x.id!==null&&assets.get(x.id).recipe!=='tree');
+ const unreachable=items.filter(x=>!visited.has(x.index)).map(x=>x.index);
+ return {reachableTiles:visited.size,collectibles:items.length,unreachable,completable:unreachable.length===0};
+}
+function sampleWorld(project){
+ let p=validateProject({...validateProject(project),world:makeWorld()});
+ const tree=p.assets.find(a=>a.recipe==='tree'),items=p.assets.filter(a=>a.recipe!=='tree');
+ if(tree)for(const i of [10,11,18,29])p=setTile(p,i,'place',tree.id);
+ if(items.length)for(const [j,i] of [3,14,25,37,46].entries())p=setTile(p,i,'place',items[j%items.length].id);
+ return p;
+}
+function buildGameHtml(project){
+ const p=validateProject(project);if(!p.world)throw Error('Create a map first');
+ if(!analyzeWorld(p).completable)throw Error('Some items are unreachable. Edit the map before export.');
+ const data=JSON.stringify(p).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+ const code=[validateProject,validateWorld,recipeFrame,newGame,movePlayer,drawGame].map(f=>f.toString()).join('\n');
+ const constants='const RECIPES='+JSON.stringify(RECIPES)+';const LIMITS='+JSON.stringify(LIMITS)+';';
+ const runtime="const p="+data+";let state=newGame(p);document.getElementById('title').textContent=p.title;const canvas=document.getElementById('game');function refresh(){drawGame(canvas,p,state);document.getElementById('message').textContent=state.won?'All items collected!':'Collected '+state.collected+' / '+state.total;}function move(direction){state=movePlayer(p,state,direction);refresh();}for(const b of document.querySelectorAll('[data-move]'))b.onclick=()=>move(b.dataset.move);canvas.addEventListener('keydown',e=>{const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(d){e.preventDefault();move(d);}});document.getElementById('restart').onclick=()=>{state=newGame(p);refresh();};refresh();";
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; base-uri \'none\'"><title>YZ Game</title><style>body{font:16px system-ui;background:#101820;color:#edf3f6;max-width:720px;margin:auto;padding:20px}canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}button{font:inherit;padding:12px;margin:4px;background:#8de0b1;border:0;border-radius:6px}button:focus-visible,canvas:focus-visible{outline:3px solid #ffc775}</style><h1 id="title"></h1><p>Collect items. Trees block movement. Use buttons, or focus the game and use arrow keys.</p><canvas id="game" tabindex="0" aria-label="Game world"></canvas><p id="message" role="status"></p><button data-move="up">Up</button><button data-move="left">Left</button><button data-move="down">Down</button><button data-move="right">Right</button><button id="restart">Restart</button><scr'+'ipt>'+constants+code+'\n'+runtime+'</scr'+'ipt></html>';
+}
+
+export {RECIPES,LIMITS,validateProject,newProject,exampleProject,makePlan,recipeFrame,runWorkflow,validateWorld,makeWorld,setTile,newGame,movePlayer,drawGame,analyzeWorld,sampleWorld,buildGameHtml};

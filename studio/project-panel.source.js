@@ -30,7 +30,7 @@ q('yzAdd').onclick=safely(()=>{syncTitle();const a=assetInput();project=validate
 q('yzReplace').onclick=safely(()=>{syncTitle();const a=assetInput();project=validateProject({...project,assets:project.assets.map(x=>x.id===selected?a:x)});choose(a);msg('Resep aset diperbarui.');});
 q('yzRemove').onclick=safely(()=>{syncTitle();project=validateProject({...project,assets:project.assets.filter(x=>x.id!==selected)});selected=null;msg('Resep aset dihapus. File game tidak diubah.');});
 q('yzSave').onclick=safely(()=>{syncTitle();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),'creator-project.yz.json');msg('Proyek resep disimpan.');});
-q('yzOpen').onclick=safely(async()=>{const f=q('yzFile').files[0];if(!f||f.size>LIMITS.projectBytes)throw Error('Pilih file proyek JSON yang valid (maksimum 32 KiB).');const p=validateProject(JSON.parse(await f.text()));if(confirmReplace()){setProject(p);msg('Proyek dibuka kembali.');}});
+q('yzOpen').onclick=safely(async()=>{const f=q('yzFile').files[0];if(!f||f.size>LIMITS.projectBytes)throw Error('Pilih file proyek JSON yang valid (maksimum 32 KiB).');working=true;render();let p;try{p=validateProject(JSON.parse(await f.text()));}finally{working=false;}if(confirmReplace()){setProject(p);msg('Proyek dibuka kembali.');}});
 function generatedFrames(a){
  return Array.from({length:a.frames},(_,i)=>{const c=canvas(a.size,a.size),g=c.getContext('2d');g.imageSmoothingEnabled=false;for(const r of recipeFrame(a,i)){g.fillStyle=r.fill;g.fillRect(r.x,r.y,r.w,r.h);}return c;});
 }
@@ -73,7 +73,7 @@ render();
 
 // Small no-code collect/explore template sharing the recipe project.
 const worldBox=document.createElement('div');
-worldBox.innerHTML='<h3>World Studio / Peta permainan</h3><p>Susun peta dengan klik kotak. Pohon adalah penghalang; aset lainnya dapat dikumpulkan. Ini template permainan sederhana.</p><button id="yzMapNew">Buat peta kosong</button><button id="yzMapSample">Isi contoh</button><label>Alat peta <select id="yzMapTool"><option value="place">Letakkan aset</option><option value="erase">Hapus objek</option><option value="start">Posisi awal pemain</option></select></label><label>Aset peta <select id="yzMapAsset"></select></label><div id="yzMapGrid" style="display:grid;gap:3px;max-width:520px"></div><button id="yzGamePlay">Mulai uji permainan</button><button id="yzGameExport">Unduh game HTML</button><canvas id="yzGameCanvas" hidden aria-label="Preview permainan" style="width:min(100%,480px);height:auto;aspect-ratio:auto;object-fit:contain"></canvas><p id="yzGameStatus" role="status"></p><div id="yzGameControls" hidden><button data-move="up">↑ Atas</button><button data-move="left">← Kiri</button><button data-move="down">↓ Bawah</button><button data-move="right">→ Kanan</button></div><small>Game HTML berdiri sendiri dan bisa dimainkan offline. Template ini belum mendukung quest, logika kustom, physics, atau ekspor scene ke engine.</small>';
+worldBox.innerHTML='<h3>World Studio / Peta permainan</h3><p>Susun peta dengan klik kotak. Pohon adalah penghalang; aset lainnya dapat dikumpulkan. Ini template permainan sederhana.</p><button id="yzMapNew">Buat peta kosong</button><button id="yzMapSample">Isi contoh</button><label>Alat peta <select id="yzMapTool"><option value="place">Letakkan aset</option><option value="erase">Hapus objek</option><option value="start">Posisi awal pemain</option></select></label><label>Aset peta <select id="yzMapAsset"></select></label><p id="yzMapReport" role="status"></p><div id="yzMapGrid" style="display:grid;gap:3px;max-width:520px"></div><button id="yzGamePlay">Mulai uji permainan</button><button id="yzGameExport">Unduh game HTML</button><canvas id="yzGameCanvas" tabindex="0" hidden aria-label="Preview permainan" style="width:min(100%,480px);height:auto;aspect-ratio:auto;object-fit:contain"></canvas><p id="yzGameStatus" role="status"></p><div id="yzGameControls" hidden><button data-move="up">↑ Atas</button><button data-move="left">← Kiri</button><button data-move="down">↓ Bawah</button><button data-move="right">→ Kanan</button></div><small>Game HTML berdiri sendiri dan bisa dimainkan offline. Template ini belum mendukung quest, logika kustom, physics, atau ekspor scene ke engine.</small>';
 panel.append(worldBox);
 const wq=id=>worldBox.querySelector('#'+id);
 let game=null;
@@ -100,7 +100,9 @@ render=function(){
   });
  }else grid.textContent='Belum ada peta.';
  for(const id of ['yzMapNew','yzMapSample','yzMapTool','yzMapAsset','yzGamePlay','yzGameExport'])wq(id).disabled=working;
- wq('yzGamePlay').disabled=working||!project.world;wq('yzGameExport').disabled=working||!project.world;
+ const report=project.world?analyzeWorld(project):null;
+ wq('yzMapReport').textContent=report?(report.completable?'Peta dapat diselesaikan: '+report.collectibles+' item.':'Perbaiki peta: item tidak dapat dijangkau pada kotak '+report.unreachable.join(', ')+'.'):'Buat peta untuk memeriksa jalur.';
+ wq('yzGamePlay').disabled=working||!project.world;wq('yzGameExport').disabled=working||!report?.completable;
 };
 const priorSetProject=setProject;setProject=function(p){resetPreview();priorSetProject(p);};
 for(const id of ['yzAdd','yzReplace','yzRemove']){const handler=q(id).onclick;q(id).onclick=async()=>{if(working)return;resetPreview();await handler();};}
@@ -109,21 +111,14 @@ wq('yzMapNew').onclick=safely(()=>{syncTitle();if(canReplaceMap()){project=valid
 wq('yzMapSample').onclick=safely(()=>{
  syncTitle();if(!project.assets.length)throw Error('Tambahkan aset terlebih dahulu atau muat contoh pertanian.');
  if(!canReplaceMap())return;
- let p=validateProject({...project,world:makeWorld()});const tree=p.assets.find(a=>a.recipe==='tree'),items=p.assets.filter(a=>a.recipe!=='tree');
- if(tree)for(const i of [10,11,18,29])p=setTile(p,i,'place',tree.id);
- if(items.length)for(const [j,i] of [3,14,25,37,46].entries())p=setTile(p,i,'place',items[j%items.length].id);
- project=p;resetPreview();msg('Peta contoh dibuat. Mulai uji permainan atau unduh HTML.');
+ project=sampleWorld(project);resetPreview();msg('Peta contoh dibuat. Mulai uji permainan atau unduh HTML.');
 });
 wq('yzGamePlay').onclick=safely(()=>{syncTitle();game=newGame(project);wq('yzGameCanvas').hidden=false;wq('yzGameControls').hidden=false;gameRefresh();});
 for(const b of wq('yzGameControls').querySelectorAll('button'))b.onclick=()=>{if(working||!game)return;try{game=movePlayer(project,game,b.dataset.move);gameRefresh();}catch(e){msg('Uji permainan berhenti: '+e.message);resetPreview();}};
+wq('yzGameCanvas').addEventListener('keydown',e=>{if(working||!game)return;const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(d){e.preventDefault();game=movePlayer(project,game,d);gameRefresh();}});
 wq('yzGameExport').onclick=safely(()=>{
  syncTitle();const p=validateProject(project);if(!p.world)throw Error('Buat peta terlebih dahulu');
- // Only reviewed built-in functions and validated JSON are embedded, never user scripts.
- const data=JSON.stringify(p).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
- const code=[validateProject,validateWorld,recipeFrame,newGame,movePlayer,drawGame].map(f=>f.toString()).join('\n');
- const constants='const RECIPES='+JSON.stringify(RECIPES)+';const LIMITS='+JSON.stringify(LIMITS)+';';
- const runtime="const p="+data+";let state=newGame(p);document.getElementById('title').textContent=p.title;const canvas=document.getElementById('game');function refresh(){drawGame(canvas,p,state);document.getElementById('message').textContent=state.won?'All items collected!':'Collected '+state.collected+' / '+state.total;}for(const b of document.querySelectorAll('[data-move]'))b.onclick=()=>{state=movePlayer(p,state,b.dataset.move);refresh();};document.getElementById('restart').onclick=()=>{state=newGame(p);refresh();};refresh();";
- const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; base-uri \'none\'"><title>YZ Game</title><style>body{font:16px system-ui;background:#101820;color:#edf3f6;max-width:720px;margin:auto;padding:20px}canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}button{font:inherit;padding:12px;margin:4px;background:#8de0b1;border:0;border-radius:6px}</style><h1 id="title"></h1><p>Collect items. Trees block movement. Use the buttons to move.</p><canvas id="game" aria-label="Game world"></canvas><p id="message" role="status"></p><button data-move="up">Up</button><button data-move="left">Left</button><button data-move="down">Down</button><button data-move="right">Right</button><button id="restart">Restart</button><scr'+'ipt>'+constants+code+'\n'+runtime+'</scr'+'ipt></html>';
+ const html=buildGameHtml(p);
  download(new Blob([html],{type:'text/html'}),'YZ-playable-game.html');msg('Game HTML siap diunduh dan dimainkan secara offline.');
 });
 render();
