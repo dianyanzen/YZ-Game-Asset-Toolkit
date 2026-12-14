@@ -51,7 +51,7 @@ function packAtlas(a,images){
  return new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve({blob,meta}):reject(Error('PNG encoding failed')),'image/png'));
 }
 const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
-q('yzEdit').onclick=safely(()=>{const a=project.assets.find(a=>a.id===selected);if(!a||busy)throw Error('Wait for the current animation task to finish.');if(frames.length&&!window.confirm('Replace the current animation? Save it first if you want to keep it.'))return;const images=verifyFrames(a,generatedFrames(a));commit(images,'procedural');$('fps').value=a.fps;backupSoon();document.querySelector('main').scrollIntoView({behavior:'smooth'});msg('Asset opened in Animation. Save pixel edits separately.');});
+q('yzEdit').onclick=safely(()=>{const a=project.assets.find(a=>a.id===selected);if(!a||busy)throw Error('Wait for the current animation task to finish.');if(frames.length&&!window.confirm('Replace the current animation? Save it first if you want to keep it.'))return;const images=verifyFrames(a,generatedFrames(a));commit(images,'procedural');$('fps').value=a.fps;backupSoon();if(typeof window.yzNavigate==='function')window.yzNavigate('animation');else document.querySelector('main').scrollIntoView({behavior:'smooth'});msg('Asset opened in Animation. Save pixel edits separately.');});
 q('yzRun').onclick=safely(async()=>{
  syncTitle();working=true;cancel=false;render();
  const progress=q('yzProgress');progress.max=makePlan(project).length;progress.value=0;

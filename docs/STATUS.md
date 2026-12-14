@@ -38,3 +38,5 @@ See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and 
 
 ## International English checkpoint
 - v0.0.8-dev: reviewed UI, installer, bundled instructions and error messages converted to English. Scripts compile, source panels and embedded installer match. Pixel smoke expectations updated. Full DOM, real-device and language audit still pending.
+
+- Focused Home and workspaces, separate world panel, history/recovery shared with animation and pixel editor, contextual navigation and all-tools view. Eight pure route checks passed in V8; current DOM smoke authored but not executed. Script compilation and generated installer parity pass.

@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: requests.append(r.url) if r.url.startswith(('http:', 'https:')) else None)
     page.set_content((root / 'studio/index.html').read_text(encoding='utf-8'))
+    page.locator('[data-workspace=all]').click()
     expect(page.locator('#engineZip')).to_be_disabled()
     page.locator('#quickStart').click()
     for engine, expected in [('phaser','phaser-config.json'),('godot','animation.tres'),('unity','unity-frames.json')]:

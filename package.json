@@ -21,7 +21,8 @@
     "setup",
     "packaging",
     "workflows",
-    "studio/pixel.mjs"
+    "studio/pixel.mjs",
+    "studio/workspaces.mjs"
   ],
   "exports": {
     "./providers/catalog": "./providers/catalog.mjs",
@@ -42,10 +43,11 @@
     "test:text": "node tests/text_adapters.test.mjs",
     "test:lifecycle": "node --test tests/lifecycle.test.mjs",
     "test:compute": "node tests/compute.test.mjs",
-    "test": "node tests/provider_policy.test.mjs && node tests/provider_view.test.mjs && npm run test:integration && npm run test:installer && npm run test:adapters && npm run test:setup && npm run test:text && npm run test:lifecycle && npm run test:compute && npm run test:workflow && npm run test:world && npm run test:game && npm run test:pixel",
+    "test": "node tests/provider_policy.test.mjs && node tests/provider_view.test.mjs && npm run test:integration && npm run test:installer && npm run test:adapters && npm run test:setup && npm run test:text && npm run test:lifecycle && npm run test:compute && npm run test:workflow && npm run test:world && npm run test:game && npm run test:pixel && npm run test:workspaces",
     "test:workflow": "node tests/workflow.test.mjs",
     "test:world": "node tests/world.test.mjs",
     "test:game": "node tests/game_export.test.mjs",
-    "test:pixel": "node tests/pixel.test.mjs"
+    "test:pixel": "node tests/pixel.test.mjs",
+    "test:workspaces": "node tests/workspace.test.mjs"
   }
 }

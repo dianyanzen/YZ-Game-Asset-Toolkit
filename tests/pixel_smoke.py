@@ -13,6 +13,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('request',lambda r:requests.append(r.url) if r.url.startswith(('http:','https:')) else None)
     page.set_content(html)
+    page.locator('[data-workspace=all]').click()
     expect(page.locator('#pxOpen')).to_be_disabled()
     page.locator('#quickStart').click()
     expect(page.locator('#pxOpen')).to_be_enabled()

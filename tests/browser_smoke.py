@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     page.on('request', lambda r: remote.append(r.url) if r.url.startswith(('http:', 'https:')) else None)
     # File navigation is blocked by the development container browser policy.
     page.set_content((root / 'studio/index.html').read_text(encoding='utf-8'))
+    page.locator('[data-workspace=all]').click()
     expect(page.locator('#png')).to_be_disabled()
     page.locator('#generate').click()
     expect(page.locator('#status')).to_contain_text('Valid: 8')
@@ -63,6 +64,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert saved['fps'] == 12 and saved['position'] == 1 and len(saved['images']) == 2
     page.reload()
     page.set_content((root / 'studio/index.html').read_text(encoding='utf-8'))
+    page.locator('[data-workspace=all]').click()
     expect(page.locator('#save')).to_be_disabled()
     page.locator('#projectFile').set_input_files(tmp / 'animation.yz.json')
     page.locator('#restore').click()
