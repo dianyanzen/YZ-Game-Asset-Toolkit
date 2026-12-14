@@ -4,12 +4,26 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "engines": { "node": ">=18" },
-  "bin": { "yz-toolkit": "./bin/yz-toolkit.mjs" },
-  "files": ["bin", "studio/index.html", "providers", "docs/PROJECT_INTEGRATION.md"],
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "yz-toolkit": "./bin/yz-toolkit.mjs"
+  },
+  "files": [
+    "bin",
+    "studio/index.html",
+    "providers",
+    "docs/PROJECT_INTEGRATION.md",
+    "installer/index.html"
+  ],
   "exports": {
     "./providers/catalog": "./providers/catalog.mjs",
     "./providers/policy": "./providers/policy.mjs"
   },
-  "scripts": { "test:integration": "node --test tests/project_integration.test.mjs" }
+  "scripts": {
+    "test:integration": "node --test tests/project_integration.test.mjs",
+    "build:installer": "node installer/build.mjs",
+    "test:installer": "node tests/visual_installer.test.mjs"
+  }
 }

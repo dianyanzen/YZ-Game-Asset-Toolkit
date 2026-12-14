@@ -15,3 +15,8 @@
 - Visual provider catalog: embedded offline in Sprite Lab; 6/6 pure view tests pass. Browser DOM regression not yet run for this addition.
 - Live adapter, API keys, quote verification, cumulative accounting and actual cloud usage: NOT IMPLEMENTED / NOT RUN.
 - Next: browser regression, local dispatcher, adapter lifecycle tests and reviewed credential storage.
+
+## Project integration checkpoint
+- Private local npm package / CLI initialization pilot exists. No registry publication.
+- Visual installer: standalone HTML, folder choice, read-only hints, explicit install, fallback Studio download. 9/9 simulated-handle checks PASS in V8; actual browser picker/filesystem and Windows usability NOT RUN. See docs/PROJECT_INTEGRATION.md.
+- Next: real browser test on ordinary Windows laptop, generated installer drift check, rollback/update design, first verified engine adapter. License and release gates remain open.
