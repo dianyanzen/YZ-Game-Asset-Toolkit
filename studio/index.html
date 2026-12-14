@@ -85,4 +85,102 @@ function render(){const rows=filterProviders(catalog,task.value,mode.value,searc
 task.addEventListener('change',render);mode.addEventListener('change',render);search.addEventListener('input',render);render();
 })();
 </script>
+<script>
+(()=>{'use strict';
+function validateMetadata(m){
+  if(!m||m.schema!==1||typeof m.id!=='string'||!/^[a-z0-9_-]{1,48}$/.test(m.id))throw Error('Invalid sprite metadata');
+  for(const [k,max] of [['width',512],['height',512],['frames',64],['fps',60]])if(!Number.isInteger(m[k])||m[k]<1||m[k]>max)throw Error('Invalid '+k);
+  const a=m.atlas;
+  if(!a||a.file!=='atlas.png'||a.order!=='row-major'||!Number.isInteger(a.columns)||a.columns<1||a.columns>8||a.columns>m.frames||a.rows!==Math.ceil(m.frames/a.columns))throw Error('Invalid atlas layout');
+  return {id:m.id,width:m.width,height:m.height,frames:m.frames,fps:m.fps,columns:a.columns,rows:a.rows};
+}
+function regions(m){
+  const v=validateMetadata(m);
+  return Array.from({length:v.frames},(_,i)=>({index:i,x:(i%v.columns)*v.width,y:Math.floor(i/v.columns)*v.height,width:v.width,height:v.height}));
+}
+function phaserConfig(m,atlasUrl='atlas.png'){
+  const v=validateMetadata(m);
+  if(typeof atlasUrl!=='string'||!atlasUrl||atlasUrl.length>512)throw Error('Invalid atlas URL');
+  return {textureKey:v.id,animationKey:v.id+'_loop',atlasUrl,frameConfig:{frameWidth:v.width,frameHeight:v.height},animation:{key:v.id+'_loop',frames:regions(m).map(r=>({key:v.id,frame:r.index})),frameRate:v.fps,repeat:-1}};
+}
+function godotResource(m,resourcePath){
+  const v=validateMetadata(m);
+  if(typeof resourcePath!=='string'||!/^res:\/\/(?:[a-zA-Z0-9_-]+\/)*atlas\.png$/.test(resourcePath)||resourcePath.length>240)throw Error('Use a safe res:// path ending in atlas.png');
+  const r=regions(m),lines=['[gd_resource type="SpriteFrames" load_steps='+ (r.length+2)+' format=3]','','[ext_resource type="Texture2D" path="'+resourcePath+'" id="1_atlas"]',''];
+  for(const f of r)lines.push('[sub_resource type="AtlasTexture" id="frame_'+f.index+'"]','atlas = ExtResource("1_atlas")','region = Rect2('+[f.x,f.y,f.width,f.height].join(', ')+')','');
+  lines.push('[resource]','animations = [{','"frames": [');
+  for(const f of r)lines.push('{"duration": 1.0, "texture": SubResource("frame_'+f.index+'")}'+(f.index===r.length-1?'':','));
+  lines.push('],','"loop": true,','"name": &"'+v.id+'",','"speed": '+v.fps+'.0','}]','');
+  return lines.join('\n');
+}
+function unityRegions(m){
+  const v=validateMetadata(m);
+  return {name:v.id,fps:v.fps,textureWidth:v.columns*v.width,textureHeight:v.rows*v.height,frames:regions(m).map(r=>({name:v.id+'_'+r.index,x:r.x,y:v.rows*v.height-r.y-r.height,width:r.width,height:r.height}))};
+}
+
+function profileHardware(facts){
+ const cores=Number.isInteger(facts?.cores)&&facts.cores>0?Math.min(facts.cores,128):null;
+ const ramGiB=typeof facts?.ramGiB==='number'&&Number.isFinite(facts.ramGiB)&&facts.ramGiB>0?facts.ramGiB:null;
+ const available=typeof facts?.availableGiB==='number'&&Number.isFinite(facts.availableGiB)&&facts.availableGiB>=0?facts.availableGiB:null;
+ const gpu=facts?.gpuVerified===true;
+ const level=cores===null||ramGiB===null||ramGiB<6||cores<4||(available!==null&&available<2)?'lite':ramGiB<12||cores<8||(available!==null&&available<4)?'standard':'advanced';
+ const ceilings={lite:[1,64,16],standard:[2,128,32],advanced:[4,256,64]}[level];
+ const workers=Math.max(1,Math.min(ceilings[0],Math.floor((cores??2)/2)));
+ return {profile:level,cores,ramGiB,availableGiB:available,workers,previewSize:ceilings[1],maxSuggestedFrames:ceilings[2],gpuAvailable:gpu,execution:'cpu',memoryUnknown:ramGiB===null,estimated:true};
+}
+const components=[
+ {id:'studio',name:'Creator Studio',required:true,kind:'built-in',source:null},
+ {id:'blender',name:'Blender',required:false,kind:'optional',source:'https://www.blender.org/download/'},
+ {id:'ollama',name:'Ollama',required:false,kind:'optional',source:'https://ollama.com/download'},
+ {id:'rust',name:'Rust',required:false,kind:'developer',source:'https://www.rust-lang.org/tools/install'}
+];
+function dependencyPlan(requested,inventory,approvedPackages){
+ if(!Array.isArray(requested)||requested.some(id=>!components.some(c=>c.id===id)))throw Error('Unknown dependency');
+ return components.filter(c=>c.required||requested.includes(c.id)).map(c=>{
+   const state=inventory?.[c.id];
+   if(c.id==='studio'||(state?.verified===true&&state?.compatible===true))return {id:c.id,status:'ready',action:'none'};
+   const pkg=approvedPackages?.[c.id];
+   // Metadata alone does not authorize download or execute code.
+   const reviewed=Boolean(pkg&&pkg.reviewed===true&&typeof pkg.version==='string'&&pkg.version.length>0&&/^[a-f0-9]{64}$/.test(pkg.sha256??'')&&pkg.platform===state?.platform&&state?.platform&&pkg.licenseApproved===true);
+   return {id:c.id,status:reviewed?'reviewed-package-candidate':'needs-review',action:'manual-official-download',source:c.source,autoExecute:false};
+ });
+}
+
+// User-facing optional engine exports and approximate hardware advice.
+const box=document.createElement('section');
+box.style.marginTop='16px';
+box.innerHTML='<h2>Game-ready export / Ekspor ke game</h2><p>Download an atlas and engine-specific helper files in one ZIP. No engine files are changed automatically.</p><label>Game engine <select id="exportEngine"><option value="phaser">Phaser</option><option value="godot">Godot 4</option><option value="unity">Unity (frame data)</option></select></label><label id="godotPathLabel" hidden>Godot atlas path <input id="godotPath" value="res://assets/yz/atlas.png" maxlength="240"></label><button id="engineZip" disabled>Export engine ZIP / Unduh ZIP</button><p><small>Preview format: actual engine integration has not yet been verified. Follow the instructions in the ZIP.</small></p><h2>Device / Perangkat</h2><p id="hardwareSummary"></p><button id="applyProfile">Apply suggested settings / Gunakan rekomendasi</button><small> Estimates from browser-reported CPU and memory; GPU acceleration is not enabled by this page.</small>';
+document.querySelector('main').after(box);
+const engine=box.querySelector('#exportEngine'),exportButton=box.querySelector('#engineZip'),pathLabel=box.querySelector('#godotPathLabel');
+engine.onchange=()=>{pathLabel.hidden=engine.value!=='godot';};
+const oldControls=controls;controls=function(){oldControls();exportButton.disabled=busy||!frames.length;box.querySelector('#applyProfile').disabled=busy;};
+const suggested=profileHardware({cores:navigator.hardwareConcurrency,ramGiB:navigator.deviceMemory,gpuVerified:false});
+box.querySelector('#hardwareSummary').textContent='Recommended profile: '+suggested.profile+' · '+(suggested.cores??'unknown')+' logical CPU threads · '+(suggested.ramGiB??'unknown')+' GB reported RAM. Suggested preview '+suggested.previewSize+' px, up to '+suggested.maxSuggestedFrames+' frames. This is advice, not a performance guarantee.';
+box.querySelector('#applyProfile').onclick=()=>{if(busy)return;$('size').value=suggested.previewSize;$('count').value=Math.min(8,suggested.maxSuggestedFrames);status('Recommended settings applied for your next generated animation. Existing frames are unchanged.');};
+exportButton.onclick=guarded(async()=>{
+ stop();const m=metadata(),target=engine.value;
+ const c=canvas(m.atlas.columns*m.width,m.atlas.rows*m.height),g=c.getContext('2d');
+ frames.forEach((f,i)=>g.drawImage(f,(i%m.atlas.columns)*m.width,Math.floor(i/m.atlas.columns)*m.height));
+ const png=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!png)throw Error('Atlas export failed');
+ const entries=[['atlas.png',png],['metadata.json',new Blob([JSON.stringify(m,null,2)])]];
+ let help='Experimental export. Review the actual atlas in your engine. Keep the original project file separately.\n';
+ if(target==='phaser'){
+   const config=phaserConfig(m);
+   entries.push(['phaser-config.json',new Blob([JSON.stringify(config,null,2)])]);
+   help+='Load phaser-config.json in your project. In preload use scene.load.spritesheet(config.textureKey, config.atlasUrl, config.frameConfig). In create use scene.anims.create(config.animation); play config.animationKey. Set the atlas URL to your actual asset location. Use unique keys per asset.\n';
+ }else if(target==='godot'){
+   const path=box.querySelector('#godotPath').value;
+   entries.push(['animation.tres',new Blob([godotResource(m,path)])]);
+   help+='Copy atlas.png into your Godot project at '+path+'. Copy animation.tres into your project. After import, assign the SpriteFrames resource to AnimatedSprite2D and select '+m.id+'. The atlas must have its original dimensions.\n';
+ }else if(target==='unity'){
+   entries.push(['unity-frames.json',new Blob([JSON.stringify(unityRegions(m),null,2)])]);
+   help+='Use frame rectangles from unity-frames.json (bottom-left origin). Texture import and animation setup remain manual. The unpublished Unity helper is not bundled here.\n';
+ }else throw Error('Unknown engine');
+ entries.push(['START-HERE.txt',new Blob([help])]);
+ download(await zipStore(entries),'YZ-'+target+'-assets.zip');status('Engine export ZIP created. Read START-HERE.txt before importing.');
+});
+controls();
+
+})();
+</script>
 </html>
