@@ -45,3 +45,6 @@ See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and 
 
 ## Uploaded HTML regression and diagnostics
 - Exact current Studio upload matched fd3ff288. Nine end-to-end browser scenarios passed in offline Chromium set_content; direct file-open blocked by policy. Three engine exports verified as ZIPs, not actual engine integration. Diagnostics local quick checks 6/6 and JSON export/privacy/navigation smoke PASS. See INTERNATIONAL_PREVIEW_QA.md. CI, actual Windows acceptance and license gates remain open.
+
+## Farming-game benchmark
+- 12 benchmark scenarios PASS (including expected old bug reproduction), 9/9 existing browser regression scenarios PASS on fixed HTML. Native tree/crop and manually drawn hoe are simple prototypes, not approved production art. Eight synthetic external motion sequences preserve 48/48 unique frames; duplicate Phaser keys block unmodified combined integration. Fixed FPS history and regenerated installer. See PRODUCTION_BENCHMARK.md. New standalone FPS regression script authored; exact script execution pending. CI, engine, real device and license gates remain open.
