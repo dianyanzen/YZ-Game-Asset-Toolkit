@@ -3,7 +3,7 @@
 ## Audience and promise
 A person with a modest laptop, internet access for initial setup, no programming knowledge, no private server and no paid AI or software subscription should be able to create progressively. This is a design goal, not a current capability. Offline core workflows after installation are mandatory; internet-assisted setup and optional updates are allowed.
 
-## Supported first journey (planned)
+## Target first journey (partially implemented)
 1. Open a guided installer or portable application; check hardware and explain limits in plain language.
 2. Create a project from a small template, choose art style, resolution and target device.
 3. Choose or customize a rights-cleared procedural asset recipe; import original artwork if desired.
@@ -28,7 +28,7 @@ Begin with an offline CPU workflow. Offer a separate advanced settings view for 
 - No mandatory account, terminal, programming, Git, Docker, paid API, private server or dedicated GPU for supported workflows.
 - Keep the UI responsive while local workers process tasks, disclose time/disk/memory tradeoffs and allow cancellation.
 - Prefer portable data formats and user-controlled export. Do not lock a creator's work into an online service.
-- Accessibility: keyboard navigation, readable text, labeled controls and clear errors; plan localization.
+- Accessibility: keyboard navigation, readable text, labeled controls and clear errors; English-first copy; plan separate localization. Follow [the international UX standard](UX_WRITING_STANDARD.md).
 - Do not equate no-code with unlimited automatic game creation. Clearly communicate supported genres, templates, complexity, hardware and engine limitations.
 
 ## Acceptance tests

@@ -9,3 +9,6 @@ This project is in bootstrap. Discussion, bug reports and design feedback are we
 - Report security issues privately; see SECURITY.md.
 
 The maintainers will prioritize reproducibility, correctness and useful diagnostics over feature count.
+
+## Language and interface contributions
+Use English for source-language UI, comments, public documentation, issue reports and pull requests. Follow [UX writing and design](docs/UX_WRITING_STANDARD.md). Do not add mandatory network services, commercial dependencies or a terminal step to the supported beginner journey. Translation contributions should use a dedicated localization layer when available, not mixed-language labels.

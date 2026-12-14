@@ -20,3 +20,6 @@ Build a free, offline-first, CPU-first game-creation toolkit for creators with m
 
 ## Definition of done
 A small public sample can be completed through a guided visual workflow by a beginner on a normal laptop, without coding, terminal or server access. It runs locally without paid services, network access, a dedicated GPU, the reference game or private infrastructure. It produces validated, inspectable outputs with actionable diagnostics and documented resource requirements, provenance and license review. External adoption must be real.
+
+## International product standard (mandatory)
+English is the source language for all application views, installer prompts, tutorial steps, error messages, exported instructions, examples, technical documentation, contribution guides and public release notes. Use natural, plain international English and the terminology in docs/UX_WRITING_STANDARD.md. Future localization must be separate, never mixed into the default UI. Preserve no-code, offline-first and low-resource access. Review contextual help, visible focus, responsive layout, recovery, action labels and status accuracy for every UI change. Run the English-copy guard and applicable browser tests; keep generated HTML and installer payload synchronized. Never claim a full accessibility audit or novice usability test without evidence.
