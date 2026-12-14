@@ -25,13 +25,15 @@
     "./providers/catalog": "./providers/catalog.mjs",
     "./providers/policy": "./providers/policy.mjs",
     "./adapters/sprite": "./adapters/sprite.mjs",
-    "./setup/profile": "./setup/profile.mjs"
+    "./setup/profile": "./setup/profile.mjs",
+    "./providers/text": "./providers/text.mjs"
   },
   "scripts": {
     "test:integration": "node --test tests/project_integration.test.mjs",
     "build:installer": "node installer/build.mjs",
     "test:installer": "node tests/visual_installer.test.mjs",
     "test:adapters": "node tests/engine_adapters.test.mjs",
-    "test:setup": "node tests/setup.test.mjs"
+    "test:setup": "node tests/setup.test.mjs",
+    "test:text": "node tests/text_adapters.test.mjs"
   }
 }
