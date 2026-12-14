@@ -34,6 +34,7 @@
     "test:installer": "node tests/visual_installer.test.mjs",
     "test:adapters": "node tests/engine_adapters.test.mjs",
     "test:setup": "node tests/setup.test.mjs",
-    "test:text": "node tests/text_adapters.test.mjs"
+    "test:text": "node tests/text_adapters.test.mjs",
+    "test:lifecycle": "node --test tests/lifecycle.test.mjs"
   }
 }

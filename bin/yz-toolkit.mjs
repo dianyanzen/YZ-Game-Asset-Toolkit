@@ -3,11 +3,15 @@ import { copyFileSync, constants, existsSync, mkdirSync, realpathSync, statSync,
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const usage = 'Usage: yz-toolkit init <existing-project-folder> [--dry-run]';
+import {lifecycle} from './project-lifecycle.mjs';
+const usage = 'Usage: yz-toolkit init <folder> [--dry-run] | update|archive <folder> [--apply]';
 const args = process.argv.slice(2);
 try {
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
     console.log(usage);
+  } else if (['update','archive'].includes(args[0])) {
+    if (!args[1] || args[1].startsWith('-') || args.length>3 || (args.length===3&&args[2]!=='--apply')) throw Error(usage);
+    console.log(JSON.stringify(lifecycle(args[1],args[0],args[2]==='--apply'),null,2));
   } else {
     if (args[0] !== 'init' || !args[1] || args[1].startsWith('-') || args.length > 3 || (args.length === 3 && args[2] !== '--dry-run')) throw Error(usage);
     const root = realpathSync(resolve(args[1]));
