@@ -42,3 +42,6 @@ See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and 
 - Focused Home and workspaces, separate world panel, history/recovery shared with animation and pixel editor, contextual navigation and all-tools view. Eight pure route checks passed in V8; current DOM smoke authored but not executed. Script compilation and generated installer parity pass.
 
 - International product standard recorded in AGENTS.md, Creator Guide and UX Writing Standard. English-copy regression guard added to npm test. Existing documentation wording updated. Known legacy-language marker scan covered selected UI/installer/package sources and 30 documentation/packaging files; guard is not a language certification. Full browser and international usability/accessibility testing remains open.
+
+## Uploaded HTML regression and diagnostics
+- Exact current Studio upload matched fd3ff288. Nine end-to-end browser scenarios passed in offline Chromium set_content; direct file-open blocked by policy. Three engine exports verified as ZIPs, not actual engine integration. Diagnostics local quick checks 6/6 and JSON export/privacy/navigation smoke PASS. See INTERNATIONAL_PREVIEW_QA.md. CI, actual Windows acceptance and license gates remain open.
