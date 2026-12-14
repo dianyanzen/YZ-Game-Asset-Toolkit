@@ -14,7 +14,7 @@ async function inspectProject(root){
   return {folder:root.name,hints,blocked:await occupied(root,FOLDER),files:['index.html','project.json','START-HERE.txt']};
 }
 function installFiles(studio,hints){
-  return [['index.html',studio],['project.json',JSON.stringify({schema:1,mode:'offline',export:'manual',detected:hints},null,2)+'\n'],['START-HERE.txt','Open index.html in a compatible browser. Buka index.html di browser. Create or import sprites, then export the ZIP. Extract assets manually into your game folder. No existing game files should be edited.\n']];
+  return [['index.html',studio],['project.json',JSON.stringify({schema:1,mode:'offline',export:'manual',detected:hints},null,2)+'\n'],['START-HERE.txt','Open index.html in a compatible browser. Create or import sprites, then export the ZIP. Extract assets manually into your game folder. No existing game files should be edited.\n']];
 }
 async function installProject(root,studio){
   if(typeof studio!=='string'||!studio.startsWith('<!doctype html>'))throw Error('Studio package is invalid.');

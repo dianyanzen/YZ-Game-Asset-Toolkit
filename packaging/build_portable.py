@@ -18,7 +18,6 @@ def build(destination, root=ROOT):
             "Open INSTALL-IN-GAME.html to add the Studio to an existing game.\n"
             "No CMD, Python, Node or account is required for the HTML workflow.\n"
             "Use a compatible desktop browser; do not disable browser security.\n"
-            "Ekstrak ZIP, lalu buka OPEN-STUDIO.html untuk mulai berkarya.\n"
             "Experimental developer preview. Engine import is still manual.\n"
         ).encode(),
     }

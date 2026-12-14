@@ -35,3 +35,6 @@ See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and 
 
 ## Pixel Studio checkpoint
 - v0.0.7-dev: workspace anchor navigation and draft-based pixel editor, onion skin, pencil/eraser, keyboard and pointer strokes. 13/13 Node tests passed; browser smoke passed on earlier Studio fixture with new modules. Full current Studio browser test pending; syntax and installer parity passed. Next: shared asset library with edited pixels, visual workflow presets and end-to-end browser regression. CI and license gates remain open.
+
+## International English checkpoint
+- v0.0.8-dev: reviewed UI, installer, bundled instructions and error messages converted to English. Scripts compile, source panels and embedded installer match. Pixel smoke expectations updated. Full DOM, real-device and language audit still pending.

@@ -21,12 +21,12 @@ with sync_playwright() as p:
     page.locator('#pxOpen').click();page.locator('#pxClear').click()
     page.locator('#pxOnion').check()
     page.locator('#pxApply').click()
-    expect(page.locator('#pxMessage')).to_contain_text('Frame kosong')
+    expect(page.locator('#pxMessage')).to_contain_text('Draw at least one visible pixel')
     assert page.evaluate('frames[1].toDataURL()')==original
     page.locator('#pxColor').fill('#ff0000')
     surface=page.locator('#pxCanvas');surface.focus();surface.press('Space')
     page.locator('#pxApply').click()
-    expect(page.locator('#pxMessage')).to_contain_text('Frame diterapkan')
+    expect(page.locator('#pxMessage')).to_contain_text('Changes applied')
     assert page.evaluate('Array.from(frames[1].getContext("2d").getImageData(0,0,1,1).data)')==[255,0,0,255]
     assert page.evaluate('Array.from(frames[1].getContext("2d").getImageData(0,0,64,64).data).filter((x,i)=>i%4===3&&x>0).length')==1
     edited=page.evaluate('frames[1].toDataURL()')

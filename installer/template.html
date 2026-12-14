@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,12 +10,12 @@
 </style>
 </head><body><main>
 <p>YZ CREATOR STUDIO · PROJECT SETUP · EXPERIMENTAL</p>
-<h1>Pasang di proyek game Anda</h1><p>Install into an existing game. Tidak perlu CMD, akun, internet, atau API key untuk pemasangan ini.</p>
-<h2>1. Pilih folder / Choose folder</h2><button id="choose">Pilih folder proyek</button>
-<h2>2. Periksa rencana / Review</h2><pre id="plan">Belum ada folder yang dipilih.</pre>
-<h2>3. Pasang / Install</h2><button id="install" disabled>Pasang toolkit</button><button id="download">Unduh Studio saja</button>
-<p id="status" role="status" aria-live="polite">Pilih folder proyek yang sudah ada. Tutup aplikasi lain yang sedang mengubah folder itu.</p>
-<details><summary>Jika pemilihan folder tidak didukung / Help</summary><p>Gunakan browser desktop yang mendukung File System Access API, seperti Chrome atau Edge pada konfigurasi yang kompatibel. Jangan menonaktifkan keamanan browser. Alternatif: klik Unduh Studio saja, buat folder YZ-Creator-Studio dengan File Explorer, lalu pindahkan HTML ke dalamnya. Buka HTML untuk mulai membuat aset.</p><p>Toolkit hanya menambahkan folder terpisah. Integrasi aset ke engine masih manual. Jangan memilih folder proyek milik orang lain tanpa izin.</p></details>
+<h1>Add Studio to your game</h1><p>Choose an existing project folder. Studio will add its own folder without changing your game files. No terminal, account or internet needed.</p>
+<h2>1. Choose a project folder</h2><button id="choose">Choose folder</button>
+<h2>2. Review changes</h2><pre id="plan">No folder selected.</pre>
+<h2>3. Install Studio</h2><button id="install" disabled>Install Studio</button><button id="download">Download Studio only</button>
+<p id="status" role="status" aria-live="polite">Choose a game folder you own or have permission to use. Close other tools that are changing it.</p>
+<details><summary>Need help choosing a folder?</summary><p>Use a compatible desktop browser, such as Chrome or Edge, that supports folder access. Keep security protections enabled. Alternatively, choose Download Studio only, create a folder named YZ-Creator-Studio in your game project, and move the downloaded file there. Open it to start creating.</p><p>Studio adds a separate folder. Importing assets into your game engine is still a manual step.</p></details>
 </main><script>
 'use strict';
 /*__CORE__*/
@@ -24,9 +24,9 @@ const $=id=>document.getElementById(id);
 let root=null,plan=null,busy=false;
 function buttons(){ $('choose').disabled=busy||typeof window.showDirectoryPicker!=='function';$('install').disabled=busy||!root||!plan||plan.blocked;$('download').disabled=busy; }
 function message(s){$('status').textContent=s;}
-$('choose').onclick=async()=>{if(busy)return;busy=true;root=null;plan=null;buttons();$('plan').textContent='Belum ada folder yang dipilih.';try{const selected=await window.showDirectoryPicker({mode:'readwrite'});const p=await inspectProject(selected);root=selected;plan=p;$('plan').textContent='Folder: '+p.folder+'\nEngine hint: '+(p.hints.join(', ')||'Unknown / generic')+'\nNew folder: '+FOLDER+'\nFiles: '+p.files.join(', ')+(p.blocked?'\nFolder sudah ada / Existing folder. Installation blocked.':'');message(p.blocked?'Folder toolkit sudah ada. Tidak akan ditimpa.':'Periksa rencana, lalu klik Pasang toolkit.');}catch(e){message(e.name==='AbortError'?'Pemilihan dibatalkan.':'Tidak dapat membaca folder: '+e.message);}finally{busy=false;buttons();}};
-$('install').onclick=async()=>{if(busy||!root||!plan||plan.blocked)return;busy=true;buttons();try{await installProject(root,STUDIO);plan.blocked=true;$('plan').textContent+=' \nInstallation completed.';message('Selesai. Buka folder proyek di File Explorer, lalu YZ-Creator-Studio/index.html.');}catch(e){message('Pemasangan dihentikan: '+e.message+' Jika ada folder yang baru dibuat sebagian, periksa isinya secara manual; tidak ada penghapusan otomatis.');try{plan=await inspectProject(root);}catch{plan=null;}}finally{busy=false;buttons();}};
+$('choose').onclick=async()=>{if(busy)return;busy=true;root=null;plan=null;buttons();$('plan').textContent='No folder selected.';try{const selected=await window.showDirectoryPicker({mode:'readwrite'});const p=await inspectProject(selected);root=selected;plan=p;$('plan').textContent='Folder: '+p.folder+'\nEngine hint: '+(p.hints.join(', ')||'Unknown / generic')+'\nNew folder: '+FOLDER+'\nFiles: '+p.files.join(', ')+(p.blocked?'\nStudio is already installed in this folder. Nothing will be overwritten.':'');message(p.blocked?'Studio already exists here. Choose another folder or keep your existing installation.':'Review the changes, then choose Install Studio.');}catch(e){message(e.name==='AbortError'?'Folder selection cancelled.':'Could not read the folder: '+e.message);}finally{busy=false;buttons();}};
+$('install').onclick=async()=>{if(busy||!root||!plan||plan.blocked)return;busy=true;buttons();try{await installProject(root,STUDIO);plan.blocked=true;$('plan').textContent+=' \nInstallation completed.';message('Studio is installed. Open YZ-Creator-Studio/index.html inside your game folder to start creating.');}catch(e){message('Installation stopped: '+e.message+' If a partial folder was created, review it before trying again. Nothing will be automatically deleted.');try{plan=await inspectProject(root);}catch{plan=null;}}finally{busy=false;buttons();}};
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([STUDIO],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download='YZ-Creator-Studio.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-if(typeof window.showDirectoryPicker!=='function')message('Browser ini tidak menyediakan pemilihan folder. Gunakan Unduh Studio saja atau browser desktop yang kompatibel.');
+if(typeof window.showDirectoryPicker!=='function')message('This browser does not support folder selection. Download Studio only, or use a compatible desktop browser.');
 buttons();
 </script></body></html>
