@@ -30,3 +30,5 @@ See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and 
 - Next: actual browser regression, shared asset catalog, visual workflow graph, pixel editor, world/game template. Earlier P0–P2 CI and real hardware blockers remain open.
 
 - World Studio: optional recipe-linked map, tile placement/erase/start, local preview and standalone collect/explore game HTML export. 17/17 pure V8 checks PASS; browser runtime not yet tested. No engine or GPU claims. v0.0.6-dev.
+
+- Game export preflight: 8/8 pure checks PASS, including unreachable-item detection. Version 0.0.6-dev example browser smoke PASS (exact sample, offline set_content, all five items collected and restart). Combined current workflow/world/export 44/44 pure checks PASS. Full Studio DOM and batch ZIP still pending. Direct file opening blocked by container policy. CI blocker remains unresolved; no merge or release.

@@ -16,3 +16,8 @@ The optional world object extends version 1 projects without invalidating earlie
 
 ## Game export hardening
 8/8 pure checks passed for reachable/unreachable maps, blocked export, deterministic sample and escaped embedded data. Added an original playable farm sample at examples/collect-explore.html and its editable recipe project. Exported game accepts arrow keys when canvas focused and movement buttons. UI and real browser playback NOT RUN in this step.
+
+## Verified standalone example (627b03be)
+The exact committed sample HTML (Git blob 777f524fa3da1434a0902391bfafa2f5412801ed) ran in offline Chromium with Playwright set_content. 320x240 canvas, keyboard input, boundary/tree collision, all five collectibles, victory and restart passed. 390px viewport, no observed HTTP(S) requests or page errors. Direct file:// navigation was blocked by browser administrator policy. Full current Studio DOM and batch ZIP tests remain NOT RUN. Test source: tests/playable_sample_smoke.py. The isolated development container used Chromium --no-sandbox; do not disable normal end-user browser protections.
+
+Final regression: 19 workflow + 17 world + 8 game export checks = 44/44 pure V8 checks passed on fetched committed source. Generated example and installer payload parity passed. No engine, Windows, real API, or community release claim.
