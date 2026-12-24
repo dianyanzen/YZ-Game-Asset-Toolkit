@@ -1,0 +1,49 @@
+YZ CREATOR STUDIO | OFFLINE QUICKSTART
+
+Make a first animation (no coding required)
+
+1. Extract this portable ZIP into a new folder. Do not run it from inside
+   the ZIP. Open the extracted OPEN-STUDIO.html in a compatible desktop
+   browser. Keep browser security enabled.
+2. On Home, choose Create a sample. You should see a simple eight-frame
+   animation; this is a starter example, not finished game art.
+3. Choose Play animation, then Pause when you want to stop the preview.
+4. Choose Download files. Open your browser's Downloads folder and
+   extract the downloaded animation ZIP into its own new folder.
+
+Your animation ZIP contains:
+- atlas.png: the sprite sheet, an image containing the animation frames.
+- metadata.json: frame dimensions, frame count and playback speed.
+- animation.yz.json: the editable animation project. Keep this file.
+- START-HERE.txt: a short explanation of the animation files.
+
+Continue later
+
+Open OPEN-STUDIO.html again. Choose Animation. Under Open animation,
+select animation.yz.json from your extracted animation ZIP, then choose
+Open animation to restore your frames. Save animation downloads another
+editable JSON copy; keep a backup before making changes or closing the
+browser. An atlas PNG alone cannot restore the editable timeline.
+
+If a button is disabled, first create or open an animation. If you cannot
+find your ZIP or JSON, check the browser's Downloads list. A failed file
+open is not a successful import; check that you selected animation.yz.json
+rather than metadata.json or a sprite sheet.
+
+Use your own art only when you have permission to use it. The built-in
+sample works offline; no account, Python, Node, AI API or dedicated GPU
+is required to use this extracted HTML workflow.
+
+What this preview does NOT establish
+
+The sprite sheet is for workflows that permit atlas packing. If your
+game requires independent frame files (atomic assets), do not split a
+sheet to claim independently authored art. This portable browser preview
+does not provide atomic authoring/export; the toolkit source has a
+separate read-only atomic manifest validator.
+
+INSTALL-IN-GAME.html is an experimental, optional project-folder setup
+tool. Engine import is still manual and unverified; do not overwrite a
+real game or deploy this preview. The included LICENSE and NOTICE describe
+the original toolkit's licensing scope. Browser/device/novice acceptance
+and professional art quality are separate checks.

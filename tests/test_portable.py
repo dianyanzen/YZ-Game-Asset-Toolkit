@@ -17,6 +17,9 @@ class PortableTests(unittest.TestCase):
             for folder in ('studio','installer'):
                 (root/folder).mkdir()
                 (root/folder/'index.html').write_text('<!doctype html><p>'+folder+'</p>', encoding='utf8')
+            (root/'docs').mkdir()
+            guide = portable.ROOT/'docs/PORTABLE_QUICKSTART.txt'
+            (root/'docs/PORTABLE_QUICKSTART.txt').write_bytes(guide.read_bytes())
             for name in ('LICENSE','NOTICE.md'):
                 (root/name).write_text('synthetic license fixture', encoding='utf8')
             a=portable.build(root/'a.zip',root)
@@ -29,4 +32,18 @@ class PortableTests(unittest.TestCase):
                     digest,name=line.split('  ',1)
                     self.assertEqual(hashlib.sha256(z.read(name)).hexdigest(),digest)
                 self.assertEqual(z.read('OPEN-STUDIO.html'), (root/'studio/index.html').read_bytes())
+                self.assertEqual(z.read('START-HERE.txt'), guide.read_bytes())
+                quickstart = z.read('START-HERE.txt').decode('utf-8')
+                for required in ('Create a sample', 'Play animation', 'Download files',
+                                 'animation.yz.json', 'Open animation', 'metadata.json',
+                                 'atomic authoring/export', 'browser security enabled'):
+                    self.assertIn(required, quickstart)
             with self.assertRaises(FileExistsError): portable.build(a,root)
+
+    def test_quickstart_controls_match_studio(self):
+        html = (portable.ROOT/'studio/index.html').read_text(encoding='utf-8')
+        guide = (portable.ROOT/'docs/PORTABLE_QUICKSTART.txt').read_text(encoding='utf-8')
+        for label in ('Create a sample', 'Play animation', 'Download files',
+                      'Open animation', 'Save animation'):
+            self.assertIn(label, html)
+            self.assertIn(label, guide)

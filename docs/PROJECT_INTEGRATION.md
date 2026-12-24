@@ -6,7 +6,9 @@ Standalone creators open the visual Studio. Existing game developers can install
 ## Current developer pilot
 The private npm package (not published; local owner-approved MIT candidate; see LICENSE and NOTICE.md) has a dependency-free project initialization CLI. From a reviewed local clone, run npm pack --offline --ignore-scripts. In a separate authorized test game, install the resulting local tarball using npm install --offline --ignore-scripts --save-dev <tarball>. Then run the installed yz-toolkit binary with init <existing-project-folder> --dry-run, review the plan, and run without --dry-run to create a visible YZ-Creator-Studio folder. The CLI copies the portable HTML and adds project.json and START-HERE.txt. It does not modify existing source files, game settings or game dependencies; npm installation itself does modify the package manifest and lockfile. It refuses to overwrite an existing Studio folder. Partial initialization after an I/O error may require manual review. Project markers are hints, not verified engine integration.
 
-For non-programmers, the current HTML can be opened directly in a compatible browser; a separate experimental no-terminal folder-selection wizard is now available at installer/index.html; see the visual installation section below. No license grant or npm registry availability is claimed.
+The local npm package is an installer/Studio package, not the full toolkit source. To use the Agent Skills, Python validator or source documentation and QA, keep a separate reviewed full checkout.
+
+For non-programmers, the current HTML can be opened directly in a compatible browser; a separate experimental no-terminal folder-selection wizard is now available at installer/index.html; see the visual installation section below. The original-toolkit license scope is in LICENSE and NOTICE.md; no npm registry availability or public release is claimed.
 
 ## Planned integration profiles
 - Phaser / web games: npm dev dependency, validated atlas and engine-specific export.

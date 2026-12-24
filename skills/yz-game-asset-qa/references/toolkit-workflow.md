@@ -1,6 +1,6 @@
 # Toolkit workflow and evidence
 
-Use a trusted, version-pinned checkout of YZ Game Asset Toolkit. The current project is a developer preview, not a certified engine integration. Do not assume it is installed or that a 3D renderer, GPU, or engine is available.
+Use a trusted, version-pinned full source checkout of YZ Game Asset Toolkit (the local npm installer package alone omits Python source and some QA documentation). The current project is a developer preview, not a certified engine integration. Do not assume it is installed or that a 3D renderer, GPU, or engine is available.
 
 ## Offline 2D pilot
 

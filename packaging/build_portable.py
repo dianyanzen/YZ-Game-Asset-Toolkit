@@ -15,13 +15,7 @@ def build(destination, root=ROOT):
         "NOTICE.md": (root / "NOTICE.md").read_bytes(),
         "OPEN-STUDIO.html": (root / "studio/index.html").read_bytes(),
         "INSTALL-IN-GAME.html": (root / "installer/index.html").read_bytes(),
-        "START-HERE.txt": (
-            "Extract this ZIP. Double-click OPEN-STUDIO.html to create sprites.\n"
-            "Open INSTALL-IN-GAME.html to add the Studio to an existing game.\n"
-            "No CMD, Python, Node or account is required for the HTML workflow.\n"
-            "Use a compatible desktop browser; do not disable browser security.\n"
-            "Experimental developer preview. Engine import is still manual.\n"
-        ).encode(),
+        "START-HERE.txt": (root / "docs/PORTABLE_QUICKSTART.txt").read_bytes(),
     }
     files["SHA256SUMS.txt"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n"
