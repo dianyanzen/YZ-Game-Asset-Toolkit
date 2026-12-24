@@ -4,7 +4,7 @@
 
 A project for anyone who dreams of making games or animations, including people who have never written code and have only an ordinary laptop and an internet connection for setup. No private server, expensive hardware, or programming experience should be required for the supported creator workflows. Our goal is a free, open-source, offline-first toolkit that automates repetitive work while leaving creative decisions with the maker.
 
-**Status: developer preview (0.0.8-dev).** The experimental Studio, visual project installer and sample game are available on the development branch. No stable release or hardware compatibility claim is made yet. This candidate includes an owner-approved MIT license for original code, subject to the documented provenance scope.
+**Status: alpha candidate (0.0.8-dev).** Supported initial scope: offline browser Studio for original procedural 2D sprites, preview/playback, editable project JSON and PNG atlas export; Python CLI sprite/atomic PNG validation and reference motion calculations. The visual installer and game example are experimental. Native engine import, 3D production, physical-device and first-time-user acceptance are separate validation gates; no stable release or broad compatibility claim is made. This candidate includes an owner-approved MIT license for original code, subject to the documented provenance scope. See the [portable quickstart](docs/PORTABLE_QUICKSTART.txt) for the no-code workflow.
 
 ## Our promise (design goals)
 - Free core workflows: no subscription, paid API, account or cloud service required.
@@ -21,7 +21,7 @@ A project for anyone who dreams of making games or animations, including people 
 ## First practical goal
 Turn an original or rights-cleared model into validated, game-ready 2D sprites through an automated pipeline. Use [YZ Farm Life](https://github.com/dianyanzen/YZ-Farm-Life) as a reference consumer, not a dependency. Its proprietary creative content and private infrastructure are excluded.
 
-Python and Blender provide initial automation; Rust is an optional native acceleration layer introduced where benchmarks justify it. Phaser is the first engine adapter; Godot and other engines are future candidates.
+Python and Blender provide initial automation; Rust is an optional native acceleration layer introduced where benchmarks justify it. Engine adapter metadata is experimental; actual native engine acceptance is tested separately.
 
 The long-term vision includes asset creation, animation, audio, world-building assistance, integration, testing and packaging. Build one complete working slice at a time.
 
