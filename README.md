@@ -37,6 +37,7 @@ The long-term vision includes asset creation, animation, audio, world-building a
 - [Extraction plan](docs/EXTRACTION_PLAN.md)
 - [Agent execution contract](AGENTS.md)
 - [Publication gate](docs/PUBLICATION_GATE.md)
+- [Manual local QA](docs/LOCAL_QA.md)
 - [Professional production roadmap](docs/PROFESSIONAL_PRODUCTION_ROADMAP.md)
 - [Atomic PNG validator](docs/ATOMIC_PNG_VALIDATION.md)
 - [Agent skills](skills/README.md)
