@@ -32,7 +32,10 @@ class PackageTests(unittest.TestCase):
             with self.subTest(names=names), tempfile.TemporaryDirectory() as d:
                 root = Path(d); archive = root / 'bad.zip'
                 with zipfile.ZipFile(archive, 'w') as z:
-                    for name in names: z.writestr(name, 'bad')
+                    for name in names:
+                        entry = zipfile.ZipInfo(name)
+                        entry.filename = name  # Preserve hostile raw names on Windows.
+                        z.writestr(entry, 'bad')
                 with self.assertRaises(ValueError): module.install_zip(archive, root/'out', hashlib.sha256(archive.read_bytes()).hexdigest(), approved=True)
                 self.assertFalse((root/'out').exists())
 

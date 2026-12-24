@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -40,6 +42,31 @@ class CoreTests(unittest.TestCase):
     def test_transparent(self):
         Image.new('RGBA', (64, 64)).save(self.root / 'frames/002.png')
         self.assertFalse(validate(self.root)['ok'])
+
+    def test_bad_png_crc_is_structured_failure(self):
+        path = self.root / 'frames/000.png'
+        raw = bytearray(path.read_bytes())
+        pos = 8
+        while pos < len(raw):
+            size = int.from_bytes(raw[pos:pos+4], 'big')
+            if raw[pos+4:pos+8] == b'IDAT':
+                raw[pos+8+size] ^= 1
+                break
+            pos += size+12
+        else:
+            self.fail('synthetic PNG must have IDAT data')
+        path.write_bytes(raw)
+        report = validate(self.root)
+        self.assertFalse(report['ok'])
+        self.assertEqual(report['valid'], 7)
+        self.assertEqual(report['errors'][0]['frame'], 0)
+        output = self.root / 'atlas.png'
+        with self.assertRaises(ValueError):
+            atlas(self.root, output)
+        self.assertFalse(output.exists())
+        with contextlib.redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(main(['validate', str(self.root)]), 1)
+        self.assertFalse(json.loads(stdout.getvalue())['ok'])
 
     def test_invalid_manifest(self):
         p = self.root / 'manifest.json'

@@ -2,6 +2,7 @@ import argparse
 import json
 import sys
 from .core import atlas, generate, validate
+from .atomic import validate_atomic
 
 
 def main(argv=None):
@@ -13,6 +14,8 @@ def main(argv=None):
     demo.add_argument('--frames', type=int, default=8)
     check = commands.add_parser('validate')
     check.add_argument('project')
+    atomic = commands.add_parser('atomic-validate')
+    atomic.add_argument('project')
     pack = commands.add_parser('atlas')
     pack.add_argument('project')
     pack.add_argument('output')
@@ -22,6 +25,8 @@ def main(argv=None):
             result = generate(args.project, args.size, args.frames)
         elif args.command == 'validate':
             result = validate(args.project)
+        elif args.command == 'atomic-validate':
+            result = validate_atomic(args.project)
         else:
             result = atlas(args.project, args.output)
         print(json.dumps(result, indent=2))

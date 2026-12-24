@@ -29,9 +29,13 @@ async function runTests(core,studio,html){
 const studio=readFileSync(new URL('../studio/index.html',import.meta.url),'utf8');
 const html=readFileSync(new URL('../installer/index.html',import.meta.url),'utf8');
 const template=readFileSync(new URL('../installer/template.html',import.meta.url),'utf8');
+const license=readFileSync(new URL('../LICENSE',import.meta.url),'utf8');
+const notice='<!doctype html>\n<!--\nThis notice applies to the YZ Game Asset Toolkit software, not user projects, assets or third-party inputs.\n\n'+license+'-->\n';
+if(!studio.startsWith(notice)||!html.startsWith(notice)||!template.startsWith(notice))throw Error('Standalone MIT notice missing or differs from LICENSE');
 const source=readFileSync(new URL('../installer/core.mjs',import.meta.url),'utf8').replace(/\nexport \{inspectProject,installProject,installFiles\};\n$/,'');
 const rebuilt=template.replace('/*__CORE__*/',()=>source).replace('/*__STUDIO__*/',()=>JSON.stringify(studio).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'));
 if(rebuilt!==html)throw Error('Generated installer is stale. Run npm run build:installer.');
+console.log('PASS Studio, installer, and template exact standalone MIT notices');
 const results=await runTests(core,studio,html);
 for(const r of results)console.log(r.pass?'PASS':'FAIL',r.name,r.error??'');
 if(results.some(r=>!r.pass))process.exitCode=1;

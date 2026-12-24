@@ -4,6 +4,8 @@ You do not need to know how to code. YZ Creator Studio is an experimental offlin
 
 ## Open Studio
 
+If you already have the portable ZIP, extract it into a new folder and follow its START-HERE.txt (the [offline quickstart](PORTABLE_QUICKSTART.txt)). The portable browser workflow requires no programming tools.
+
 1. Download [Studio](../studio/index.html) from the development branch and save it to your computer.
 2. Open the HTML file in a compatible desktop browser.
 3. On Home, choose **Create a sample**, **Play animation**, then **Download files**.
@@ -39,4 +41,4 @@ Use Export for experimental Phaser, Godot and Unity files. Engine import is stil
 
 ## Preview status
 
-This is an unpublished developer preview. The game sample and several isolated modules have passed offline tests; complete current Studio browser testing, ordinary-laptop usability, engine integration and license approval are still open. No account, paid AI or dedicated GPU is needed for the built-in browser workflows. Optional AI and compute integrations are research candidates, not active services.
+This is an unpublished developer preview. The game sample and several isolated modules have passed offline tests; complete current Studio browser testing, ordinary-laptop usability, engine integration and publication are still open. The isolated candidate has owner-approved MIT terms for rights-cleared original toolkit code; see LICENSE and NOTICE.md. No account, paid AI or dedicated GPU is needed for the built-in browser workflows. Optional AI and compute integrations are research candidates, not active services.

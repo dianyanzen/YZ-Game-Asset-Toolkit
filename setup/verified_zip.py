@@ -26,6 +26,8 @@ def install_zip(archive, destination, expected_sha256, *, approved=False):
                 raise ValueError('Package exceeds extraction budget')
             paths = {}
             for i in infos:
+                if i.orig_filename != i.filename:
+                    raise ValueError('Unsafe archive path')
                 name = i.filename.rstrip('/')
                 parts = name.split('/')
                 if not name or any(not p or p in ('.', '..') or p[-1] in '. ' or RESERVED.match(p) or re.search(r'[<>:"\\|?*\x00-\x1f]', p) for p in parts):

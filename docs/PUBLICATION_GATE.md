@@ -1,6 +1,6 @@
 # Open-source publication gate
 
-Public visibility is not a license grant. The intended license is MIT for specifically approved original reusable software; no license is active yet.
+Public visibility is not a license grant. The local release candidate contains an owner-approved MIT license for original reusable software; see NOTICE.md. New imports remain rights-pending until reviewed. Upstream publication is a separate gate.
 
 Before importing/publishing implementation:
 - Verify ownership and redistribution rights per module; check dependencies, generated materials and bundled fixtures.
