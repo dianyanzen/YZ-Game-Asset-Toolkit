@@ -1,6 +1,6 @@
 # M1 offline sprite pilot (experimental)
 
-Requires Python 3.10+ (only 3.13.5 tested) and Pillow 12.3.0. Install dependencies before going offline; an offline wheel bundle and guided installer are not yet provided. No GPU, AI, server or Blender is needed for this synthetic workflow.
+Requires Python 3.11+ and the Pillow version pinned in requirements.txt (13.0.0). See OSS_ALPHA_CHECKPOINT.md and the local QA report for tested environments. Install dependencies before going offline; an offline wheel bundle and guided installer are not yet provided. No GPU, AI, server or Blender is needed for this synthetic workflow.
 
 From repository root on Linux/macOS:
 ```sh
