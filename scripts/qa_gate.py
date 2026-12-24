@@ -35,11 +35,12 @@ def pillow_pin_status(expected, actual):
 
 def unittest_summary(output, returncode):
     # unittest's final aggregate, not individual verbose lines or compilation.
-    summary = re.search(r'^Ran (\d+) tests? in [^\r\n]+\r?\n\s*'
-                        r'(OK|FAILED)(?: \(([^\r\n]+)\))?\s*\Z', output, re.MULTILINE)
-    if not summary:
-        return {'status':'FAIL', 'reason':'missing unittest result summary'}
-    total, outcome, details = summary.groups()
+    summaries = list(re.finditer(r'^-{70}\r?\nRan (\d+) tests? in [^\r\n]+\r?\n\r?\n'
+                                 r'(OK|FAILED)(?: \(([^\r\n]+)\))?\r?$', output,
+                                 re.MULTILINE))
+    if len(summaries) != 1:
+        return {'status':'FAIL', 'reason':'missing or ambiguous unittest result summary'}
+    total, outcome, details = summaries[0].groups()
     fields = {'failures': 0, 'errors': 0, 'skipped': 0,
               'expected failures': 0, 'unexpected successes': 0}
     if details:
@@ -105,7 +106,7 @@ def main():
             report['checks'].append({'name':name,'exit_code':result.returncode,**evidence})
         except subprocess.TimeoutExpired:
             report['checks'].append({'name':name,'status':'TIMEOUT'})
-    check('python-tests',[sys.executable,'-m','unittest','discover','-s','tests','-p','test_*.py','-v'])
+    check('python-tests',[sys.executable,'-u','-m','unittest','discover','-s','tests','-p','test_*.py','-v'])
     check('node-tests',[npm,'test'])
     check('installer-rebuild',[node,'installer/build.mjs'])
     check('installer-parity',[git,'diff','--exit-code','--','installer/index.html'])
