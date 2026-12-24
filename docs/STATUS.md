@@ -4,7 +4,7 @@
 - M0: preliminary public source-path inventory; rights, dependencies, coupling and Server 7 inventory pending.
 - M1: original Python sprite pilot; 10/10 regression tests passed.
 - No-code Sprite Lab: experimental single HTML file with basic timeline and manual portable project save/reopen; local offline browser smoke passed including round trip and invalid project rejection. See studio/README.md for actual evidence and limitations.
-- License: not activated; owner rights approval pending.
+- License: owner-approved local MIT candidate for rights-cleared original toolkit code, LICENSE and NOTICE.md present; upstream publication/review still pending. See OSS_ALPHA_CHECKPOINT.md for current evidence.
 - Direct consumer file-open, clean-clone, OS-level offline, constrained-hardware, cross-browser and beginner usability: NOT RUN.
 - M2+: not started.
 - Next: test on ordinary laptop, align CLI/browser contracts, add undo/recovery and engine export example, complete rights review and license approval. Do not claim a release or external adoption yet.
@@ -48,3 +48,6 @@ See [P0–P2 checkpoint](P0_P2_CHECKPOINT.md) for module-by-module evidence and 
 
 ## Farming-game benchmark
 - 12 benchmark scenarios PASS (including expected old bug reproduction), 9/9 existing browser regression scenarios PASS on fixed HTML. Native tree/crop and manually drawn hoe are simple prototypes, not approved production art. Eight synthetic external motion sequences preserve 48/48 unique frames; duplicate Phaser keys block unmodified combined integration. Fixed FPS history and regenerated installer. See PRODUCTION_BENCHMARK.md. New standalone FPS regression script authored; exact script execution pending. CI, engine, real device and license gates remain open.
+
+## 24 December atomic manifest checkpoint
+- Local Python 3.12.10/Pillow 13.0.0: 37 tests run, 36 PASS, 1 SKIP (actual Windows symbolic link creation unavailable, WinError 1314; simulated reparse metadata guard PASS). Atomic module CLI verified actual 0/1 exit codes and JSON. Strict schema, independent PNG, paths/owner slots, hashes, alpha, geometry and byte limits tested with original temporary synthetic images; atlas regression retained. Atomic authoring/export, reference fidelity, actual engine/mobile and full CI not established.

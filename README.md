@@ -38,6 +38,7 @@ The long-term vision includes asset creation, animation, audio, world-building a
 - [Agent execution contract](AGENTS.md)
 - [Publication gate](docs/PUBLICATION_GATE.md)
 - [Professional production roadmap](docs/PROFESSIONAL_PRODUCTION_ROADMAP.md)
+- [Atomic PNG validator](docs/ATOMIC_PNG_VALIDATION.md)
 - [Agent skills](skills/README.md)
 
 ## Installation and licensing

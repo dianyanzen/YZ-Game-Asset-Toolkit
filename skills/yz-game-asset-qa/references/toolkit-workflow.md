@@ -20,6 +20,14 @@ For installation into an authorized game:
 
 Review output before any real install. The project-integration skill covers installation and preservation of existing files.
 
+## Atomic consumers
+
+If an engine/consumer prohibits atlases, validate an original atomic manifest and its independent PNG files:
+
+    python -m yz_asset_toolkit atomic-validate ./project
+
+See docs/ATOMIC_PNG_VALIDATION.md in the checkout for the exact contract. This is read-only technical validation, not atomic export or evidence of visual approval. Do not run the atlas command for consumers that prohibit packing.
+
 ## 3D and professional quality
 
 Use a reviewed original or rights-cleared model; select the project's actual engine import specification. Inspect the available Blender or engine tools before relying on them. Prepare a single representative mesh or animation, inspect silhouette/UVs/rig/materials, render or import, and check real dimensions, pivot, runtime readability, frame timing, collision and performance as relevant. The toolkit has a Blender probe and experimental adapters, but full 3D rendering/rigging and native engine integration are not established. Do not invent Blender success or claim GPU acceleration without measuring it.
