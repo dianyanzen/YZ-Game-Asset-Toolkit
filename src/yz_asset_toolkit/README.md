@@ -1,3 +1,3 @@
-# Package scaffold
+# Experimental package
 
-Reserved for independently usable, rights-cleared implementation. No Python package or CLI is available yet.
+Initial local sprite pilot. See docs/M1_PILOT.md for commands, evidence and limitations.

@@ -1,0 +1,7 @@
+{
+  "name": "com.yz.sprite-toolkit",
+  "version": "0.0.1-preview.1",
+  "displayName": "YZ Sprite Toolkit (Preview)",
+  "description": "Runtime helper to slice a reviewed atlas using YZ metadata.",
+  "unity": "2022.3"
+}

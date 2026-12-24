@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+This notice applies to the YZ Game Asset Toolkit software, not user projects, assets or third-party inputs.
+
+MIT License
+
+Copyright (c) 2026 Dian Septian (Yanzen)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>YZ Creator Studio — Project Setup</title>
+<style>
+:root{font:16px system-ui,sans-serif;background:#101820;color:#edf3f6;color-scheme:dark}*{box-sizing:border-box}body{max-width:760px;margin:auto;padding:24px}main{background:#1a2831;border:1px solid #40515b;border-radius:16px;padding:24px}h1{font-size:clamp(1.6rem,5vw,2.5rem);margin:0}h2{font-size:1.2rem;margin-top:26px}p,li{line-height:1.55;color:#c5d4dc}button{font:inherit;font-weight:650;border:0;border-radius:8px;padding:13px 18px;margin:5px 5px 5px 0;min-height:44px;background:#8de0b1;color:#10251d;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible{outline:3px solid #ffc775}#install{background:#ffc775;color:#312010}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#101820;border-radius:8px}small{color:#c5d4dc}@media(max-width:480px){body{padding:12px}main{padding:16px}button{width:100%}}
+</style>
+</head><body><main>
+<p>YZ CREATOR STUDIO · PROJECT SETUP · EXPERIMENTAL</p>
+<h1>Add Studio to your game</h1><p>Choose an existing project folder. Studio will add its own folder without changing your game files. No terminal, account or internet needed.</p>
+<h2>1. Choose a project folder</h2><button id="choose">Choose folder</button>
+<h2>2. Review changes</h2><pre id="plan">No folder selected.</pre>
+<h2>3. Install Studio</h2><button id="install" disabled>Install Studio</button><button id="download">Download Studio only</button>
+<p id="status" role="status" aria-live="polite">Choose a game folder you own or have permission to use. Close other tools that are changing it.</p>
+<details><summary>Need help choosing a folder?</summary><p>Use a compatible desktop browser, such as Chrome or Edge, that supports folder access. Keep security protections enabled. Alternatively, choose Download Studio only, create a folder named YZ-Creator-Studio in your game project, and move the downloaded file there. Open it to start creating.</p><p>Studio adds a separate folder. Importing assets into your game engine is still a manual step.</p></details>
+</main><script>
+'use strict';
+/*__CORE__*/
+const STUDIO=/*__STUDIO__*/;
+const $=id=>document.getElementById(id);
+let root=null,plan=null,busy=false;
+function buttons(){ $('choose').disabled=busy||typeof window.showDirectoryPicker!=='function';$('install').disabled=busy||!root||!plan||plan.blocked;$('download').disabled=busy; }
+function message(s){$('status').textContent=s;}
+$('choose').onclick=async()=>{if(busy)return;busy=true;root=null;plan=null;buttons();$('plan').textContent='No folder selected.';try{const selected=await window.showDirectoryPicker({mode:'readwrite'});const p=await inspectProject(selected);root=selected;plan=p;$('plan').textContent='Folder: '+p.folder+'\nEngine hint: '+(p.hints.join(', ')||'Unknown / generic')+'\nNew folder: '+FOLDER+'\nFiles: '+p.files.join(', ')+(p.blocked?'\nStudio is already installed in this folder. Nothing will be overwritten.':'');message(p.blocked?'Studio already exists here. Choose another folder or keep your existing installation.':'Review the changes, then choose Install Studio.');}catch(e){message(e.name==='AbortError'?'Folder selection cancelled.':'Could not read the folder: '+e.message);}finally{busy=false;buttons();}};
+$('install').onclick=async()=>{if(busy||!root||!plan||plan.blocked)return;busy=true;buttons();try{await installProject(root,STUDIO);plan.blocked=true;$('plan').textContent+=' \nInstallation completed.';message('Studio is installed. Open YZ-Creator-Studio/index.html inside your game folder to start creating.');}catch(e){message('Installation stopped: '+e.message+' If a partial folder was created, review it before trying again. Nothing will be automatically deleted.');try{plan=await inspectProject(root);}catch{plan=null;}}finally{busy=false;buttons();}};
+$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([STUDIO],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download='YZ-Creator-Studio.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+if(typeof window.showDirectoryPicker!=='function')message('This browser does not support folder selection. Download Studio only, or use a compatible desktop browser.');
+buttons();
+</script></body></html>

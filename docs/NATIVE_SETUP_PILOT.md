@@ -1,0 +1,7 @@
+# Native setup and credential pilot
+
+Python 3.11+ verified local ZIP extraction requires an externally reviewed SHA-256 and explicit approval. No download, publisher signature verification, binary execution or UI connection. Rejects common path traversal, reserved Windows names, symlink/special entries, encrypted entries, duplicates, file/directory collisions, size budgets and existing destinations. Use a new folder under a trusted local directory without other writers. Partial extraction after I/O error is not automatically deleted. Blender portable ZIP can be evaluated with this helper only after reviewing the exact official artifact, OS compatibility and rights. A hash alone does not prove publisher authenticity.
+
+Optional OS credential adapter delegates to approved python-keyring backend class names; no plaintext fallback. The caller must load reviewed dependencies in a trusted process: class-name checks are not a sandbox against malicious Python code. Do not expose secrets to JS or logs. Actual OS vault and UI integration remain pending; keyring dependency is not installed in the base toolkit. Reference https://keyring.readthedocs.io/en/stable/.
+
+Evidence: local Python 3.13.5/Linux: 4/4 unittest methods passed on synthetic ZIP and mock vault, including 7 malformed archive cases. Actual Windows extraction, Blender artifact, platform credential store and automatic installer are NOT RUN.
