@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,36 @@ def executable(name):
     return found
 
 
+def pillow_pin_status(expected, actual):
+    return 'PASS' if actual == expected else 'BLOCKED'
+
+
+def unittest_summary(output, returncode):
+    # unittest's final aggregate, not individual verbose lines or compilation.
+    summary = re.search(r'^Ran (\d+) tests? in [^\r\n]+\r?\n\s*'
+                        r'(OK|FAILED)(?: \(([^\r\n]+)\))?\s*\Z', output, re.MULTILINE)
+    if not summary:
+        return {'status':'FAIL', 'reason':'missing unittest result summary'}
+    total, outcome, details = summary.groups()
+    fields = {'failures': 0, 'errors': 0, 'skipped': 0,
+              'expected failures': 0, 'unexpected successes': 0}
+    if details:
+        for item in details.split(', '):
+            key, sep, value = item.partition('=')
+            if not sep or key not in fields or not value.isdecimal():
+                return {'status':'FAIL', 'reason':'unrecognized unittest result summary'}
+            fields[key] = int(value)
+    total = int(total)
+    passed = total - sum(fields.values())
+    # A test can contain multiple failing subtests. Do not invent a pass count.
+    counts = {'ran':total, 'passed':passed if outcome == 'OK' and total >= passed >= 0 else None,
+              **{k.replace(' ', '_'):v for k,v in fields.items()}}
+    status = ('PASS' if returncode == 0 and outcome == 'OK' and total > 0
+              and passed > 0 and not (fields['failures'] or fields['errors']
+                                      or fields['unexpected successes']) else 'FAIL')
+    return {'status':status, 'counts':counts}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output', required=True, help='New directory for local logs and report')
@@ -46,19 +77,32 @@ def main():
     sha = sha_result.stdout.strip()
     output.mkdir(parents=True, exist_ok=False)
     expected = (ROOT / 'requirements.txt').read_text(encoding='utf-8').strip().split('==',1)[1]
-    actual = importlib.metadata.version('Pillow')
+    try:
+        actual = importlib.metadata.version('Pillow')
+    except importlib.metadata.PackageNotFoundError:
+        actual = None
+    pin_status = pillow_pin_status(expected, actual)
     report = {'commit':sha, 'utc':dt.datetime.now(dt.timezone.utc).isoformat(),
               'platform':platform.system(), 'python':platform.python_version(),
               'node':run([node,'--version']).stdout.strip(), 'pillow':actual,
-              'pillow_pin':expected, 'pinned_dependency_match':actual==expected,
+              'pillow_pin':expected, 'pinned_dependency_match':pin_status=='PASS',
               'scope':'local core QA only; not full release or independent hosted CI',
               'checks':[]}
+    if pin_status == 'BLOCKED':
+        report['checks'].append({'name':'pillow-pin','status':'BLOCKED',
+                                 'reason':'Install the exact Pillow version in requirements.txt'})
+        report['core_status']='BLOCKED'
+        report['full_release_status']='NOT_VERIFIED'
+        (output/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        print(json.dumps(report,indent=2))
+        return 1
     def check(name, args):
         try:
             result = run(args)
             (output/f'{name}.log').write_text(result.stdout, encoding='utf-8')
-            report['checks'].append({'name':name,'status':'PASS' if result.returncode==0 else 'FAIL',
-                                     'exit_code':result.returncode})
+            evidence = (unittest_summary(result.stdout, result.returncode) if name == 'python-tests'
+                        else {'status':'PASS' if result.returncode==0 else 'FAIL'})
+            report['checks'].append({'name':name,'exit_code':result.returncode,**evidence})
         except subprocess.TimeoutExpired:
             report['checks'].append({'name':name,'status':'TIMEOUT'})
     check('python-tests',[sys.executable,'-m','unittest','discover','-s','tests','-p','test_*.py','-v'])
