@@ -20,3 +20,15 @@ function checks(api){
 const results=checks(api);for(const r of results)console.log(r.pass?'PASS':'FAIL',r.name);if(results.some(r=>!r.pass))process.exitCode=1;
 const sample=JSON.parse(readFileSync(new URL('../examples/collect-explore.yz.json',import.meta.url),'utf8'));
 if(api.buildGameHtml(sample)!==readFileSync(new URL('../examples/collect-explore.html',import.meta.url),'utf8'))throw Error('Sample export drift');
+const license=readFileSync(new URL('../LICENSE',import.meta.url),'utf8');
+const notice='<!doctype html>\n<!--\nThis notice applies to the YZ Game Asset Toolkit software, not user projects, assets or third-party inputs.\n\n'+license+'-->\n';
+const studio=readFileSync(new URL('../studio/index.html',import.meta.url),'utf8');
+const start=studio.indexOf('const GAME_RUNTIME_NOTICE=');
+const end=studio.indexOf("const panel=document.createElement('section');",start);
+if(start<0||end<=start)throw Error('Embedded workflow not found');
+const browserExport=Function('project',studio.slice(start,end)+'\nreturn buildGameHtml(project);');
+for(const p of [sample,{...sample,title:'Creator-owned game'},{...sample,title:'</script><script>alert(1)</script>'}]){
+ const exported=api.buildGameHtml(p);
+ if(!exported.startsWith(notice)||browserExport(p)!==exported)throw Error('Standalone game notice or embedded runtime drift');
+}
+console.log('PASS game export, example, and browser workflow preserve exact toolkit MIT notice');

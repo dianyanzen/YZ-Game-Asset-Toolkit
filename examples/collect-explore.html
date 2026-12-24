@@ -1,4 +1,30 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'"><title>YZ Game</title><style>body{font:16px system-ui;background:#101820;color:#edf3f6;max-width:720px;margin:auto;padding:20px}canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}button{font:inherit;padding:12px;margin:4px;background:#8de0b1;border:0;border-radius:6px}button:focus-visible,canvas:focus-visible{outline:3px solid #ffc775}</style><h1 id="title"></h1><p>Collect items. Trees block movement. Use buttons, or focus the game and use arrow keys.</p><canvas id="game" tabindex="0" aria-label="Game world"></canvas><p id="message" role="status"></p><button data-move="up">Up</button><button data-move="left">Left</button><button data-move="down">Down</button><button data-move="right">Right</button><button id="restart">Restart</button><script>const RECIPES=["coin","tree","crop","crystal"];const LIMITS={"assets":8,"frames":16,"minSize":16,"maxSize":128,"title":80,"projectBytes":32768};function validateProject(input){
+<!doctype html>
+<!--
+This notice applies to the YZ Game Asset Toolkit software, not user projects, assets or third-party inputs.
+
+MIT License
+
+Copyright (c) 2026 Dian Septian (Yanzen)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'"><title>YZ Game</title><style>body{font:16px system-ui;background:#101820;color:#edf3f6;max-width:720px;margin:auto;padding:20px}canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}button{font:inherit;padding:12px;margin:4px;background:#8de0b1;border:0;border-radius:6px}button:focus-visible,canvas:focus-visible{outline:3px solid #ffc775}</style><h1 id="title"></h1><p>Collect items. Trees block movement. Use buttons, or focus the game and use arrow keys.</p><canvas id="game" tabindex="0" aria-label="Game world"></canvas><p id="message" role="status"></p><button data-move="up">Up</button><button data-move="left">Left</button><button data-move="down">Down</button><button data-move="right">Right</button><button id="restart">Restart</button><script>const RECIPES=["coin","tree","crop","crystal"];const LIMITS={"assets":8,"frames":16,"minSize":16,"maxSize":128,"title":80,"projectBytes":32768};function validateProject(input){
  if(!input||input.format!=='yz-creator-project'||input.version!==1||typeof input.title!=='string'||!input.title.trim()||input.title.length>LIMITS.title||!Array.isArray(input.assets)||input.assets.length>LIMITS.assets)throw Error('Invalid creator project');
  const seen=new Set();
  const assets=input.assets.map(a=>{
