@@ -4,27 +4,47 @@ import json
 import math
 
 
+def finite(value, name):
+    if type(value) not in (int, float):
+        raise ValueError(f'{name} must be a finite number')
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError(f'{name} must be a finite number') from exc
+    if not math.isfinite(number):
+        raise ValueError(f'{name} must be a finite number')
+    return number
+
+
 def positive(value, name, allow_zero=False):
-    if not math.isfinite(value) or value < 0 or (not allow_zero and value == 0):
-        raise ValueError(f'{name} must be finite and {"nonnegative" if allow_zero else "positive"}')
+    value = finite(value, name)
+    if value < 0 or (not allow_zero and value == 0):
+        raise ValueError(f'{name} must be {"nonnegative" if allow_zero else "positive"}')
     return value
+
+
+def checked_result(values):
+    for name, value in values.items():
+        finite(value, name)
+    return values
 
 
 def jump(height, gravity=9.81):
     """Ideal jump: constant gravity, same-height landing, no drag."""
     h = positive(height, 'height')
     g = positive(gravity, 'gravity')
-    v = math.sqrt(2 * g * h)
-    return {'height_m': h, 'gravity_m_s2': g, 'launch_speed_m_s': v,
-            'apex_time_s': v / g, 'flight_time_s': 2 * v / g}
+    v = math.sqrt(h) * math.sqrt(g) * math.sqrt(2)
+    apex = v / g
+    return checked_result({'height_m': h, 'gravity_m_s2': g, 'launch_speed_m_s': v,
+                           'apex_time_s': apex, 'flight_time_s': 2 * apex})
 
 
 def gait(step_length, cadence):
     """Average speed from step length, not stride length, and steps/minute."""
     length = positive(step_length, 'step length')
     rate = positive(cadence, 'cadence')
-    return {'step_length_m': length, 'cadence_steps_min': rate,
-            'step_time_s': 60 / rate, 'speed_m_s': length * rate / 60}
+    return checked_result({'step_length_m': length, 'cadence_steps_min': rate,
+                           'step_time_s': 60 / rate, 'speed_m_s': length * (rate / 60)})
 
 
 def wind(speed, area, drag_coefficient, density=1.225):
@@ -33,24 +53,27 @@ def wind(speed, area, drag_coefficient, density=1.225):
     a = positive(area, 'projected area')
     cd = positive(drag_coefficient, 'drag coefficient', True)
     rho = positive(density, 'air density')
-    return {'relative_speed_m_s': v, 'projected_area_m2': a,
-            'drag_coefficient': cd, 'density_kg_m3': rho,
-            'drag_force_n': 0.5 * rho * cd * a * v ** 2}
+    force = 0.0 if v == 0 or cd == 0 else 0.5 * rho * cd * a * v * v
+    return checked_result({'relative_speed_m_s': v, 'projected_area_m2': a,
+                           'drag_coefficient': cd, 'density_kg_m3': rho,
+                           'drag_force_n': force})
 
 
 def contact(samples):
     """Maximum observed world-space foot drift during one planted interval."""
-    if len(samples) < 2:
+    if not isinstance(samples, (list, tuple)) or len(samples) < 2:
         raise ValueError('At least two planted samples required')
+    rows = []
     for row in samples:
-        if len(row) != 4 or not all(math.isfinite(x) for x in row):
-            raise ValueError('Each sample must be finite: t, x, y, z')
-    if any(b[0] <= a[0] for a, b in zip(samples, samples[1:])):
+        if not isinstance(row, (list, tuple)) or len(row) != 4:
+            raise ValueError('Each sample must have four numbers: t, x, y, z')
+        rows.append([finite(x, 'sample value') for x in row])
+    if any(b[0] <= a[0] for a, b in zip(rows, rows[1:])):
         raise ValueError('Sample times must strictly increase')
-    points = [row[1:] for row in samples]
-    return {'samples': len(samples), 'duration_s': samples[-1][0] - samples[0][0],
-            'max_drift_m': max(math.dist(points[0], p) for p in points),
-            'path_length_m': sum(math.dist(a, b) for a, b in zip(points, points[1:]))}
+    points = [row[1:] for row in rows]
+    return checked_result({'samples': len(rows), 'duration_s': rows[-1][0] - rows[0][0],
+                           'max_drift_m': max(math.dist(points[0], p) for p in points),
+                           'path_length_m': sum(math.dist(a, b) for a, b in zip(points, points[1:]))})
 
 
 def main():

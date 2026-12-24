@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 
 from PIL import Image, ImageDraw
 
@@ -74,7 +75,7 @@ def validate(root):
                 if im.getchannel('A').getbbox() is None:
                     raise ValueError('fully transparent frame')
             hashes.append(hashlib.sha256(path.read_bytes()).hexdigest())
-        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        except (OSError, ValueError, SyntaxError, struct.error, Image.DecompressionBombError) as exc:
             errors.append({'frame': i, 'error': str(exc)})
     return {'ok': not errors, 'expected': m['frames'], 'valid': len(hashes), 'unique_files': len(set(hashes)), 'errors': errors}
 
