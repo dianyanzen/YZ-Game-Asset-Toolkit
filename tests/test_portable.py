@@ -17,12 +17,14 @@ class PortableTests(unittest.TestCase):
             for folder in ('studio','installer'):
                 (root/folder).mkdir()
                 (root/folder/'index.html').write_text('<!doctype html><p>'+folder+'</p>', encoding='utf8')
+            for name in ('LICENSE','NOTICE.md'):
+                (root/name).write_text('synthetic license fixture', encoding='utf8')
             a=portable.build(root/'a.zip',root)
             b=portable.build(root/'b.zip',root)
             self.assertEqual(a.read_bytes(),b.read_bytes())
             with zipfile.ZipFile(a) as z:
                 self.assertIsNone(z.testzip())
-                self.assertEqual(set(z.namelist()), {'OPEN-STUDIO.html','INSTALL-IN-GAME.html','START-HERE.txt','SHA256SUMS.txt'})
+                self.assertEqual(set(z.namelist()), {'OPEN-STUDIO.html','INSTALL-IN-GAME.html','START-HERE.txt','SHA256SUMS.txt','LICENSE','NOTICE.md'})
                 for line in z.read('SHA256SUMS.txt').decode().splitlines():
                     digest,name=line.split('  ',1)
                     self.assertEqual(hashlib.sha256(z.read(name)).hexdigest(),digest)

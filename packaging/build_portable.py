@@ -11,6 +11,8 @@ def build(destination, root=ROOT):
     destination = Path(destination)
     # Explicit output; never overwrite user files.
     files = {
+        "LICENSE": (root / "LICENSE").read_bytes(),
+        "NOTICE.md": (root / "NOTICE.md").read_bytes(),
         "OPEN-STUDIO.html": (root / "studio/index.html").read_bytes(),
         "INSTALL-IN-GAME.html": (root / "installer/index.html").read_bytes(),
         "START-HERE.txt": (

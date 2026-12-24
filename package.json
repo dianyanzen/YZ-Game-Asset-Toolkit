@@ -2,7 +2,7 @@
   "name": "yz-game-asset-toolkit",
   "version": "0.0.8-dev",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=18"
